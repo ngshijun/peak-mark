@@ -2,6 +2,7 @@
 import { onMounted, computed } from 'vue'
 import { useInvitations } from '@/composables/useInvitations'
 import { useToast } from '@/composables/useToast'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ const props = defineProps<{
 }>()
 
 const toast = useToast()
+const { confirm } = useConfirmDialog()
 const {
   receivedInvitations,
   loadReceivedInvitations,
@@ -54,7 +56,11 @@ async function handleAccept(invitationId: string) {
 }
 
 async function handleReject(invitationId: string) {
-  if (!confirm('Are you sure you want to reject this invitation?')) return
+  const confirmed = await confirm({
+    title: 'Reject Invitation',
+    description: 'Are you sure you want to reject this invitation?',
+  })
+  if (!confirmed) return
 
   try {
     await rejectInvitation(invitationId)

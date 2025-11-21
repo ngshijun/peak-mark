@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import type { ColumnDef, SortingState } from '@tanstack/vue-table'
+import { ref, onMounted, computed, h } from 'vue'
+import { FlexRender, getCoreRowModel, getSortedRowModel, useVueTable } from '@tanstack/vue-table'
 import { supabase } from '@/lib/supabase.ts'
 import { questionService } from '@/services/question.service'
 import { topicService } from '@/services/topic.service'
 import { subjectService } from '@/services/subject.service'
 import { gradeLevelService } from '@/services/grade-level.service'
 import { storageService } from '@/services/storage.service'
-import type { Question, Topic, Subject, GradeLevel } from '@/types/domain.types'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { valueUpdater } from '@/lib/utils'
+import type { Topic, Subject, GradeLevel } from '@/types/domain.types'
 import { QuestionType } from '@/types/enums'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -39,6 +42,22 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 
+interface QuestionRow {
+  id: string
+  question_text: string
+  type: string
+  topic_id: string
+  topic_name: string
+  subject_name: string
+  grade_level_name: string
+  explanation: string | null
+  options: string[] | null
+  correct_answer: string
+  image_url: string | null
+  original: any
+}
+
+const { confirm } = useConfirmDialog()
 const questions = ref<any[]>([])
 const topics = ref<Topic[]>([])
 const subjects = ref<Subject[]>([])
@@ -46,10 +65,12 @@ const gradeLevels = ref<GradeLevel[]>([])
 const loading = ref(false)
 const dialogOpen = ref(false)
 const editingId = ref<string | null>(null)
+const sorting = ref<SortingState>([])
 
 const selectedGradeLevelFilter = ref<string | null>(null)
 const selectedSubjectFilter = ref<string | null>(null)
 const selectedTopicFilter = ref<string | null>(null)
+const searchQuery = ref('')
 
 const formData = ref({
   grade_level_id: '',
@@ -105,7 +126,133 @@ const filteredQuestions = computed(() => {
     result = result.filter((q) => topicIds.includes(q.topic_id))
   }
 
+  if (searchQuery.value.trim()) {
+    const query = searchQuery.value.toLowerCase()
+    result = result.filter(
+      (q) =>
+        q.question_text.toLowerCase().includes(query) ||
+        q.explanation?.toLowerCase().includes(query) ||
+        q.correct_answer?.toLowerCase().includes(query),
+    )
+  }
+
   return result
+})
+
+const tableData = computed<QuestionRow[]>(() =>
+  filteredQuestions.value.map((q) => ({
+    id: q.id,
+    question_text: q.question_text,
+    type: q.type,
+    topic_id: q.topic_id,
+    topic_name: q.topics?.name || 'Unknown',
+    subject_name: q.topics?.subjects?.name || 'Unknown',
+    grade_level_name: q.topics?.subjects?.grade_levels?.name || 'Unknown',
+    explanation: q.explanation,
+    options: q.options,
+    correct_answer: q.correct_answer,
+    image_url: q.image_url,
+    original: q,
+  })),
+)
+
+const columns: ColumnDef<QuestionRow>[] = [
+  {
+    accessorKey: 'question_text',
+    header: 'Question',
+    cell: ({ row }) =>
+      h(
+        'div',
+        { class: 'max-w-md truncate font-medium', title: row.getValue('question_text') },
+        row.getValue('question_text'),
+      ),
+  },
+  {
+    accessorKey: 'type',
+    header: 'Type',
+    cell: ({ row }) => {
+      const type = row.getValue('type') as string
+      return h(
+        Badge,
+        { variant: type === QuestionType.MULTIPLE_CHOICE ? 'default' : 'secondary' },
+        () => (type === QuestionType.MULTIPLE_CHOICE ? 'MC' : 'Fill'),
+      )
+    },
+  },
+  {
+    accessorKey: 'topic_name',
+    header: 'Topic',
+  },
+  {
+    accessorKey: 'subject_name',
+    header: 'Subject',
+  },
+  {
+    accessorKey: 'grade_level_name',
+    header: 'Grade',
+    cell: ({ row }) => h(Badge, { variant: 'outline' }, () => row.getValue('grade_level_name')),
+  },
+  {
+    accessorKey: 'explanation',
+    header: 'Explanation',
+    cell: ({ row }) => {
+      const explanation = row.getValue('explanation') as string | null
+      return h(
+        'div',
+        {
+          class: 'max-w-xs truncate text-muted-foreground text-sm',
+          title: explanation || '',
+        },
+        explanation || '-',
+      )
+    },
+  },
+  {
+    id: 'actions',
+    header: () => h('div', { class: 'text-right' }, 'Actions'),
+    cell: ({ row }) =>
+      h('div', { class: 'text-right space-x-2' }, [
+        h(
+          Button,
+          {
+            size: 'sm',
+            variant: 'outline',
+            onClick: (e: Event) => {
+              e.stopPropagation()
+              openEditDialog(row.original.original)
+            },
+          },
+          () => 'Edit',
+        ),
+        h(
+          Button,
+          {
+            size: 'sm',
+            variant: 'destructive',
+            onClick: (e: Event) => {
+              e.stopPropagation()
+              handleDelete(row.original.id)
+            },
+          },
+          () => 'Delete',
+        ),
+      ]),
+  },
+]
+
+const table = useVueTable({
+  get data() {
+    return tableData.value
+  },
+  columns,
+  getCoreRowModel: getCoreRowModel(),
+  getSortedRowModel: getSortedRowModel(),
+  onSortingChange: (updaterOrValue) => valueUpdater(updaterOrValue, sorting),
+  state: {
+    get sorting() {
+      return sorting.value
+    },
+  },
 })
 
 async function loadQuestions() {
@@ -140,14 +287,6 @@ async function loadGradeLevels() {
     gradeLevels.value = await gradeLevelService.getAll()
   } catch (error) {
     console.error('Failed to load grade levels:', error)
-  }
-}
-
-function getTopicDetails(question: any) {
-  return {
-    topic: question.topics?.name || 'Unknown',
-    subject: question.topics?.subjects?.name || 'Unknown',
-    gradeLevel: question.topics?.subjects?.grade_levels?.name || 'Unknown',
   }
 }
 
@@ -196,7 +335,6 @@ function handleImageSelect(event: Event) {
 
   if (file) {
     selectedImage.value = file
-    // Create preview URL
     const reader = new FileReader()
     reader.onload = (e) => {
       imagePreview.value = e.target?.result as string
@@ -214,7 +352,6 @@ function removeImage() {
 async function handleSubmit() {
   try {
     loading.value = true
-    // Get current user ID
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -237,30 +374,24 @@ async function handleSubmit() {
       payload.options = null
     }
 
-    // Handle image upload
     if (selectedImage.value) {
-      // If editing, use existing question ID, otherwise create question first to get ID
       let questionId = editingId.value
 
       if (!questionId) {
-        // Create question first to get the ID for image upload
         const created = await questionService.create(payload)
         questionId = created.id
       }
 
-      // Upload image
       const imageUrl = await storageService.uploadQuestionImage(
         selectedImage.value,
         questionId as string,
       )
       payload.image_url = imageUrl
 
-      // Update question with image URL if we created it above
       if (!editingId.value) {
         await questionService.update(questionId as string, { image_url: imageUrl })
       }
     } else if (formData.value.image_url) {
-      // Keep existing image URL
       payload.image_url = formData.value.image_url
     } else {
       payload.image_url = null
@@ -285,9 +416,11 @@ async function handleSubmit() {
 }
 
 async function handleDelete(id: string) {
-  if (!confirm('Are you sure you want to delete this question?')) {
-    return
-  }
+  const confirmed = await confirm({
+    title: 'Delete Question',
+    description: 'Are you sure you want to delete this question?',
+  })
+  if (!confirmed) return
 
   try {
     await questionService.delete(id)
@@ -315,14 +448,15 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card>
-    <CardHeader>
+  <div class="space-y-4">
+    <div>
       <div class="flex items-center justify-between">
         <div>
-          <CardTitle>Question Bank</CardTitle>
-          <CardDescription>Create and manage practice questions</CardDescription>
+          <h2 class="text-lg font-semibold">Question Bank</h2>
+          <p class="text-sm text-muted-foreground">Create and manage practice questions</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2 items-center">
+          <Input v-model="searchQuery" placeholder="Search questions..." class="w-[200px]" />
           <Select v-model="selectedGradeLevelFilter" @update:model-value="handleGradeLevelChange">
             <SelectTrigger class="w-[130px]">
               <SelectValue placeholder="Grade" />
@@ -544,8 +678,8 @@ onMounted(() => {
           </Dialog>
         </div>
       </div>
-    </CardHeader>
-    <CardContent>
+    </div>
+    <div>
       <div v-if="loading" class="text-center py-8 text-gray-500">Loading...</div>
       <div v-else-if="filteredQuestions.length === 0" class="text-center py-8 text-gray-500">
         {{
@@ -554,45 +688,37 @@ onMounted(() => {
             : 'No questions yet. Click "Add Question" to create one.'
         }}
       </div>
-      <Table v-else>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-[40%]">Question</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Topic</TableHead>
-            <TableHead>Subject</TableHead>
-            <TableHead>Grade</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow v-for="question in filteredQuestions" :key="question.id">
-            <TableCell class="font-medium">
-              <div class="max-w-md truncate" :title="question.question_text">
-                {{ question.question_text }}
-              </div>
-            </TableCell>
-            <TableCell>
-              <Badge
-                :variant="question.type === QuestionType.MULTIPLE_CHOICE ? 'default' : 'secondary'"
-              >
-                {{ question.type === QuestionType.MULTIPLE_CHOICE ? 'MC' : 'Fill' }}
-              </Badge>
-            </TableCell>
-            <TableCell>{{ getTopicDetails(question).topic }}</TableCell>
-            <TableCell>{{ getTopicDetails(question).subject }}</TableCell>
-            <TableCell>
-              <Badge variant="outline">{{ getTopicDetails(question).gradeLevel }}</Badge>
-            </TableCell>
-            <TableCell class="text-right space-x-2">
-              <Button size="sm" variant="outline" @click="openEditDialog(question)"> Edit </Button>
-              <Button size="sm" variant="destructive" @click="handleDelete(question.id)">
-                Delete
-              </Button>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </CardContent>
-  </Card>
+      <div v-else class="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
+              <TableHead v-for="header in headerGroup.headers" :key="header.id">
+                <FlexRender
+                  v-if="!header.isPlaceholder"
+                  :render="header.column.columnDef.header"
+                  :props="header.getContext()"
+                />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <template v-if="table.getRowModel().rows?.length">
+              <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
+                <TableCell v-for="cell in row.getVisibleCells()" :key="cell.id">
+                  <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                </TableCell>
+              </TableRow>
+            </template>
+            <template v-else>
+              <TableRow>
+                <TableCell :colspan="columns.length" class="h-24 text-center">
+                  No results.
+                </TableCell>
+              </TableRow>
+            </template>
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  </div>
 </template>

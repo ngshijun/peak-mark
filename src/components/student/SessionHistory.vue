@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import type { ColumnDef, SortingState } from '@tanstack/vue-table'
+import { ref, onMounted, computed, h } from 'vue'
+import { FlexRender, getCoreRowModel, getSortedRowModel, useVueTable } from '@tanstack/vue-table'
+import { ArrowUpDown, Calendar, CheckCircle2 } from 'lucide-vue-next'
 import { sessionService } from '@/services/session.service'
 import { useAuth } from '@/composables/useAuth'
+import { valueUpdater } from '@/lib/utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
@@ -12,16 +17,77 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { CheckCircle2, Clock, Calendar } from 'lucide-vue-next'
+
+interface Props {
+  filterSubjectId?: string | null
+  filterTopicId?: string | null
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  filterSubjectId: null,
+  filterTopicId: null,
+})
 
 const emit = defineEmits<{
   viewSession: [sessionId: string]
   resumeSession: [sessionId: string]
 }>()
 
+interface SessionRow {
+  id: string
+  started_at: string
+  topic_name: string
+  subject_name: string
+  status: string
+  total_score: number | null
+  topics?: any
+}
+
 const { user } = useAuth()
 const sessions = ref<any[]>([])
 const loading = ref(true)
+const sorting = ref<SortingState>([])
+
+const filteredSessions = computed(() => {
+  return sessions.value.filter((session) => {
+    if (props.filterSubjectId && session.topics?.subjects?.id !== props.filterSubjectId) {
+      return false
+    }
+    if (props.filterTopicId && session.topics?.id !== props.filterTopicId) {
+      return false
+    }
+    return true
+  })
+})
+
+const tableData = computed<SessionRow[]>(() =>
+  filteredSessions.value.map((session) => ({
+    id: session.id,
+    started_at: session.started_at,
+    topic_name: session.topics?.name || 'Unknown Topic',
+    subject_name: session.topics?.subjects?.name || 'Unknown',
+    status: session.status,
+    total_score: session.total_score,
+    topics: session.topics,
+  })),
+)
+
+const completedFilteredSessions = computed(() =>
+  filteredSessions.value.filter((s) => s.status === 'completed'),
+)
+
+const stats = computed(() => {
+  const completed = completedFilteredSessions.value
+  const avgScore =
+    completed.length > 0
+      ? Math.round(completed.reduce((sum, s) => sum + (s.total_score || 0), 0) / completed.length)
+      : 0
+  return {
+    total: filteredSessions.value.length,
+    completed: completed.length,
+    avgScore,
+  }
+})
 
 function formatDate(dateString: string): string {
   const date = new Date(dateString)
@@ -45,10 +111,103 @@ function getStatusBadge(status: string) {
   }
 }
 
-function getScoreColor(score: number): string {
+function getScoreColor(score: number | null): string {
+  if (score === null) return ''
   if (score >= 80) return 'text-green-600'
   if (score >= 60) return 'text-yellow-600'
   return 'text-red-600'
+}
+
+const columns: ColumnDef<SessionRow>[] = [
+  {
+    accessorKey: 'started_at',
+    header: ({ column }) =>
+      h(
+        Button,
+        {
+          variant: 'ghost',
+          class: 'p-0 hover:bg-transparent',
+          onClick: () => column.toggleSorting(column.getIsSorted() === 'asc'),
+        },
+        () => ['Date', h(ArrowUpDown, { class: 'ml-2 h-4 w-4' })],
+      ),
+    cell: ({ row }) =>
+      h('div', { class: 'flex items-center gap-2' }, [
+        h(Calendar, { class: 'h-4 w-4 text-gray-400' }),
+        h('span', { class: 'text-sm' }, formatDate(row.getValue('started_at'))),
+      ]),
+  },
+  {
+    accessorKey: 'topic_name',
+    header: 'Topic',
+    cell: ({ row }) => h('span', { class: 'font-medium' }, row.getValue('topic_name')),
+  },
+  {
+    accessorKey: 'subject_name',
+    header: 'Subject',
+    cell: ({ row }) => h(Badge, { variant: 'outline' }, () => row.getValue('subject_name')),
+  },
+  {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = row.getValue('status') as string
+      return h(Badge, { variant: getStatusBadge(status) }, () =>
+        status === 'completed' ? 'Completed' : 'In Progress',
+      )
+    },
+  },
+  {
+    accessorKey: 'total_score',
+    header: ({ column }) =>
+      h(
+        Button,
+        {
+          variant: 'ghost',
+          class: 'p-0 hover:bg-transparent ml-auto',
+          onClick: () => column.toggleSorting(column.getIsSorted() === 'asc'),
+        },
+        () => ['Score', h(ArrowUpDown, { class: 'ml-2 h-4 w-4' })],
+      ),
+    cell: ({ row }) => {
+      const score = row.getValue('total_score') as number | null
+      const status = row.original.status
+      if (status !== 'completed') {
+        return h('div', { class: 'text-right text-gray-400 text-sm' }, '-')
+      }
+      return h('div', { class: 'flex items-center justify-end gap-2' }, [
+        score !== null && score >= 80 ? h(CheckCircle2, { class: 'h-4 w-4 text-green-600' }) : null,
+        h(
+          'span',
+          { class: `font-semibold ${getScoreColor(score)}` },
+          score !== null ? `${score}%` : '-',
+        ),
+      ])
+    },
+  },
+]
+
+const table = useVueTable({
+  get data() {
+    return tableData.value
+  },
+  columns,
+  getCoreRowModel: getCoreRowModel(),
+  getSortedRowModel: getSortedRowModel(),
+  onSortingChange: (updaterOrValue) => valueUpdater(updaterOrValue, sorting),
+  state: {
+    get sorting() {
+      return sorting.value
+    },
+  },
+})
+
+function handleRowClick(row: SessionRow) {
+  if (row.status === 'completed') {
+    emit('viewSession', row.id)
+  } else {
+    emit('resumeSession', row.id)
+  }
 }
 
 async function loadSessions() {
@@ -77,96 +236,64 @@ onMounted(() => {
       </CardHeader>
       <CardContent>
         <div v-if="loading" class="text-center py-8 text-gray-500">Loading sessions...</div>
-        <div v-else-if="sessions.length === 0" class="text-center py-8 text-gray-500">
+        <div v-else-if="filteredSessions.length === 0" class="text-center py-8 text-gray-500">
           No practice sessions yet. Start practicing to see your history here!
         </div>
-        <Table v-else>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Topic</TableHead>
-              <TableHead>Subject</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead class="text-right">Score</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            <TableRow
-              v-for="session in sessions"
-              :key="session.id"
-              class="cursor-pointer hover:bg-gray-50 transition-colors"
-              @click="
-                session.status === 'completed'
-                  ? emit('viewSession', session.id)
-                  : emit('resumeSession', session.id)
-              "
-            >
-              <TableCell>
-                <div class="flex items-center gap-2">
-                  <Calendar class="h-4 w-4 text-gray-400" />
-                  <span class="text-sm">{{ formatDate(session.started_at) }}</span>
-                </div>
-              </TableCell>
-              <TableCell class="font-medium">
-                {{ session.topics?.name || 'Unknown Topic' }}
-              </TableCell>
-              <TableCell>
-                <Badge variant="outline">
-                  {{ session.topics?.subjects?.name || 'Unknown' }}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Badge :variant="getStatusBadge(session.status)">
-                  {{ session.status === 'completed' ? 'Completed' : 'In Progress' }}
-                </Badge>
-              </TableCell>
-              <TableCell class="text-right">
-                <div
-                  v-if="session.status === 'completed'"
-                  class="flex items-center justify-end gap-2"
+        <div v-else class="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
+                <TableHead v-for="header in headerGroup.headers" :key="header.id">
+                  <FlexRender
+                    v-if="!header.isPlaceholder"
+                    :render="header.column.columnDef.header"
+                    :props="header.getContext()"
+                  />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <template v-if="table.getRowModel().rows?.length">
+                <TableRow
+                  v-for="row in table.getRowModel().rows"
+                  :key="row.id"
+                  class="cursor-pointer hover:bg-gray-50 transition-colors"
+                  @click="handleRowClick(row.original)"
                 >
-                  <CheckCircle2 v-if="session.total_score >= 80" class="h-4 w-4 text-green-600" />
-                  <span class="font-semibold" :class="getScoreColor(session.total_score)">
-                    {{ session.total_score }}%
-                  </span>
-                </div>
-                <span v-else class="text-gray-400 text-sm">-</span>
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+                  <TableCell v-for="cell in row.getVisibleCells()" :key="cell.id">
+                    <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                  </TableCell>
+                </TableRow>
+              </template>
+              <template v-else>
+                <TableRow>
+                  <TableCell :colspan="columns.length" class="h-24 text-center">
+                    No results.
+                  </TableCell>
+                </TableRow>
+              </template>
+            </TableBody>
+          </Table>
+        </div>
 
         <!-- Summary Stats -->
-        <div v-if="sessions.length > 0" class="mt-6 grid gap-4 md:grid-cols-3">
+        <div v-if="filteredSessions.length > 0" class="mt-6 grid gap-4 md:grid-cols-3">
           <Card>
             <CardHeader class="pb-2">
               <CardDescription>Total Sessions</CardDescription>
-              <CardTitle class="text-2xl">{{ sessions.length }}</CardTitle>
+              <CardTitle class="text-2xl">{{ stats.total }}</CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader class="pb-2">
               <CardDescription>Completed</CardDescription>
-              <CardTitle class="text-2xl">
-                {{ sessions.filter((s) => s.status === 'completed').length }}
-              </CardTitle>
+              <CardTitle class="text-2xl">{{ stats.completed }}</CardTitle>
             </CardHeader>
           </Card>
           <Card>
             <CardHeader class="pb-2">
               <CardDescription>Average Score</CardDescription>
-              <CardTitle class="text-2xl">
-                {{
-                  sessions.filter((s) => s.status === 'completed').length > 0
-                    ? Math.round(
-                        sessions
-                          .filter((s) => s.status === 'completed')
-                          .reduce((sum, s) => sum + (s.total_score || 0), 0) /
-                          sessions.filter((s) => s.status === 'completed').length,
-                      )
-                    : 0
-                }}%
-              </CardTitle>
+              <CardTitle class="text-2xl">{{ stats.avgScore }}%</CardTitle>
             </CardHeader>
           </Card>
         </div>

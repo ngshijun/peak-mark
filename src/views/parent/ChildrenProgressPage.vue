@@ -6,18 +6,14 @@ import {
   type SessionWithDetails,
 } from '@/services/student-progress.service'
 import MainLayout from '@/components/layout/MainLayout.vue'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { ArrowLeft, TrendingUp, BookOpen, Clock, Target } from 'lucide-vue-next'
+import { ArrowLeft } from 'lucide-vue-next'
+import ChildProgressHeader from '@/components/parent/ChildProgressHeader.vue'
+import ChildStatsCards from '@/components/parent/ChildStatsCards.vue'
+import ChildTopicBreakdown from '@/components/parent/ChildTopicBreakdown.vue'
+import ChildSessionHistory from '@/components/parent/ChildSessionHistory.vue'
+import ChildSessionReview from '@/components/parent/ChildSessionReview.vue'
+import SessionFilter from '@/components/shared/SessionFilter.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,76 +21,96 @@ const router = useRouter()
 const studentId = computed(() => route.params.studentId as string)
 const student = ref<any>(null)
 const sessions = ref<SessionWithDetails[]>([])
-const stats = ref<any>(null)
 const loading = ref(true)
 
-function formatTime(seconds: number): string {
-  if (seconds < 60) return `${seconds}s`
-  const mins = Math.floor(seconds / 60)
-  if (mins < 60) return `${mins}m`
-  const hours = Math.floor(mins / 60)
-  const remainingMins = mins % 60
-  return `${hours}h ${remainingMins}m`
-}
+// Filter state
+const filterGradeLevelId = ref<string | null>(null)
+const filterSubjectId = ref<string | null>(null)
+const filterTopicId = ref<string | null>(null)
 
-function formatDate(dateString: string | null): string {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-  }).format(date)
-}
+// Session review state
+const selectedSession = ref<SessionWithDetails | null>(null)
 
-function formatShortDate(dateString: string | null): string {
-  if (!dateString) return '-'
-  const date = new Date(dateString)
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-  }).format(date)
-}
+// Filtered sessions
+const filteredSessions = computed(() => {
+  return sessions.value.filter((session) => {
+    if (
+      filterGradeLevelId.value &&
+      session.topics?.subjects?.grade_levels?.id !== filterGradeLevelId.value
+    ) {
+      return false
+    }
+    if (filterSubjectId.value && session.topics?.subjects?.id !== filterSubjectId.value) {
+      return false
+    }
+    if (filterTopicId.value && session.topics?.id !== filterTopicId.value) {
+      return false
+    }
+    return true
+  })
+})
 
-function getScoreColor(score: number | null): string {
-  if (score === null) return 'text-gray-500'
-  if (score >= 80) return 'text-green-600'
-  if (score >= 60) return 'text-yellow-600'
-  return 'text-red-600'
-}
+// Compute stats from filtered sessions
+const filteredStats = computed(() => {
+  const completedSessions = filteredSessions.value.filter((s) => s.status === 'completed')
 
-function getStatusVariant(status: string) {
-  switch (status) {
-    case 'completed':
-      return 'default'
-    case 'in_progress':
-      return 'secondary'
-    case 'abandoned':
-      return 'destructive'
-    default:
-      return 'secondary'
+  if (completedSessions.length === 0) {
+    return {
+      totalSessions: 0,
+      averageScore: null,
+      totalTimeSeconds: 0,
+      topicBreakdown: [],
+    }
   }
+
+  const totalScore = completedSessions.reduce((sum, s) => sum + (s.total_score || 0), 0)
+  const totalTime = completedSessions.reduce((sum, s) => sum + (s.total_time_seconds || 0), 0)
+  const avgScore = Math.round(totalScore / completedSessions.length)
+
+  // Topic breakdown
+  const topicCounts: Record<string, { name: string; count: number }> = {}
+  completedSessions.forEach((s) => {
+    const topicId = s.topics?.id
+    if (topicId) {
+      if (!topicCounts[topicId]) {
+        topicCounts[topicId] = { name: s.topics!.name, count: 0 }
+      }
+      topicCounts[topicId].count++
+    }
+  })
+
+  const topicBreakdown = Object.entries(topicCounts).map(([id, data]) => ({
+    topicId: id,
+    topicName: data.name,
+    sessionCount: data.count,
+  }))
+
+  return {
+    totalSessions: completedSessions.length,
+    averageScore: avgScore,
+    totalTimeSeconds: totalTime,
+    topicBreakdown,
+  }
+})
+
+function handleViewSession(session: SessionWithDetails) {
+  selectedSession.value = session
 }
 
-function getGradeLabel(gradeLevel: number | null): string {
-  if (!gradeLevel) return 'Not set'
-  return `Year ${gradeLevel}`
+function handleBack() {
+  selectedSession.value = null
 }
 
 async function loadData() {
   loading.value = true
   try {
-    const [studentData, sessionsData, statsData] = await Promise.all([
+    const [studentData, sessionsData] = await Promise.all([
       studentProgressService.getLinkedStudent(studentId.value),
       studentProgressService.getStudentSessions(studentId.value),
-      studentProgressService.getStudentStats(studentId.value),
     ])
 
     student.value = studentData
     sessions.value = sessionsData
-    stats.value = statsData
   } catch (error) {
     console.error('Failed to load student data:', error)
     alert('Failed to load student data. They may not be linked to your account.')
@@ -113,9 +129,20 @@ onMounted(() => {
   <MainLayout
     breadcrumb-home="/parent"
     breadcrumb-home-label="Parent Dashboard"
-    :breadcrumb-current="student?.full_name || 'Student Progress'"
+    :breadcrumb-current="
+      selectedSession ? 'Session Review' : student?.full_name || 'Student Progress'
+    "
   >
-    <div class="space-y-6">
+    <!-- Session Review View -->
+    <ChildSessionReview
+      v-if="selectedSession"
+      :session="selectedSession"
+      :student-id="studentId"
+      @back="handleBack"
+    />
+
+    <!-- Main Progress View -->
+    <div v-else class="space-y-6">
       <!-- Back Button -->
       <Button variant="ghost" size="sm" @click="router.push('/parent/reports')">
         <ArrowLeft class="h-4 w-4 mr-2" />
@@ -125,133 +152,25 @@ onMounted(() => {
       <div v-if="loading" class="text-center py-12 text-gray-500">Loading student data...</div>
 
       <template v-else-if="student">
-        <!-- Student Header -->
-        <div class="flex items-center justify-between">
-          <div>
-            <h1 class="text-3xl font-bold tracking-tight">{{ student.full_name }}</h1>
-            <div class="flex items-center gap-2 mt-1">
-              <Badge variant="outline">{{ getGradeLabel(student.grade_level) }}</Badge>
-            </div>
-          </div>
-        </div>
+        <ChildProgressHeader :full-name="student.full_name" :grade-level="student.grade_level" />
 
-        <!-- Stats Cards -->
-        <div class="grid gap-4 md:grid-cols-4">
-          <Card>
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle class="text-sm font-medium">Average Score</CardTitle>
-              <TrendingUp class="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div class="text-2xl font-bold" :class="getScoreColor(stats?.averageScore)">
-                {{ stats?.averageScore !== null ? `${stats.averageScore}%` : 'N/A' }}
-              </div>
-            </CardContent>
-          </Card>
+        <!-- Filter -->
+        <SessionFilter
+          v-model:model-grade-level-id="filterGradeLevelId"
+          v-model:model-subject-id="filterSubjectId"
+          v-model:model-topic-id="filterTopicId"
+          show-grade-level
+        />
 
-          <Card>
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle class="text-sm font-medium">Total Sessions</CardTitle>
-              <BookOpen class="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div class="text-2xl font-bold">{{ stats?.totalSessions || 0 }}</div>
-            </CardContent>
-          </Card>
+        <ChildStatsCards :stats="filteredStats" />
 
-          <Card>
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle class="text-sm font-medium">Study Time</CardTitle>
-              <Clock class="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div class="text-2xl font-bold">{{ formatTime(stats?.totalTimeSeconds || 0) }}</div>
-            </CardContent>
-          </Card>
+        <ChildTopicBreakdown :topics="filteredStats.topicBreakdown" />
 
-          <Card>
-            <CardHeader class="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle class="text-sm font-medium">Topics Practiced</CardTitle>
-              <Target class="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div class="text-2xl font-bold">{{ stats?.topicBreakdown?.length || 0 }}</div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <!-- Topic Breakdown -->
-        <Card v-if="stats?.topicBreakdown?.length > 0">
-          <CardHeader>
-            <CardTitle>Topics Practiced</CardTitle>
-            <CardDescription>Breakdown of sessions by topic</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div class="flex flex-wrap gap-2">
-              <Badge
-                v-for="topic in stats.topicBreakdown"
-                :key="topic.topicId"
-                variant="secondary"
-                class="text-sm"
-              >
-                {{ topic.topicName }} ({{ topic.sessionCount }})
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        <!-- Session History -->
-        <Card>
-          <CardHeader>
-            <CardTitle>Session History</CardTitle>
-            <CardDescription
-              >All practice sessions completed by {{ student.full_name }}</CardDescription
-            >
-          </CardHeader>
-          <CardContent>
-            <div v-if="sessions.length === 0" class="text-center py-8 text-gray-500">
-              No practice sessions yet.
-            </div>
-
-            <Table v-else>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Topic</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead class="text-right">Score</TableHead>
-                  <TableHead class="text-right">Time</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="session in sessions" :key="session.id">
-                  <TableCell>{{ formatShortDate(session.started_at) }}</TableCell>
-                  <TableCell class="font-medium">{{ session.topics?.name || 'Unknown' }}</TableCell>
-                  <TableCell>{{ session.topics?.subjects?.name || '-' }}</TableCell>
-                  <TableCell>
-                    <Badge :variant="getStatusVariant(session.status)">
-                      {{ session.status.replace('_', ' ') }}
-                    </Badge>
-                  </TableCell>
-                  <TableCell class="text-right">
-                    <span
-                      v-if="session.status === 'completed'"
-                      :class="getScoreColor(session.total_score)"
-                      class="font-semibold"
-                    >
-                      {{ session.total_score }}%
-                    </span>
-                    <span v-else class="text-gray-400">-</span>
-                  </TableCell>
-                  <TableCell class="text-right">
-                    {{ session.total_time_seconds ? formatTime(session.total_time_seconds) : '-' }}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <ChildSessionHistory
+          :sessions="filteredSessions"
+          :student-name="student.full_name"
+          @view-session="handleViewSession"
+        />
       </template>
     </div>
   </MainLayout>

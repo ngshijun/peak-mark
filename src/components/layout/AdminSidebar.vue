@@ -44,6 +44,10 @@ const navMain = [
         title: 'Question Bank',
         url: '/admin/questions',
       },
+      {
+        title: 'Statistics',
+        url: '/admin/question-statistics',
+      },
     ],
   },
 ]

@@ -2,6 +2,7 @@
 import type { LucideIcon } from 'lucide-vue-next'
 import { ChevronRight } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import { watch } from 'vue'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   SidebarGroup,
@@ -13,8 +14,9 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar'
+import { useSidebarState } from '@/composables/useSidebarState'
 
-defineProps<{
+const props = defineProps<{
   items: {
     title: string
     url?: string
@@ -28,6 +30,18 @@ defineProps<{
 }>()
 
 const router = useRouter()
+const { openStates, initializeIfNeeded } = useSidebarState()
+
+// Initialize open states based on isActive only if not already set
+watch(
+  () => props.items,
+  (items) => {
+    items.forEach((item) => {
+      initializeIfNeeded(item.title, item.isActive ?? false)
+    })
+  },
+  { immediate: true },
+)
 
 function handleNavigation(url: string) {
   if (url.includes('?tab=')) {
@@ -47,8 +61,8 @@ function handleNavigation(url: string) {
       <Collapsible
         v-for="item in items"
         :key="item.title"
+        v-model:open="openStates[item.title]"
         as-child
-        :default-open="item.isActive"
         class="group/collapsible"
       >
         <SidebarMenuItem>

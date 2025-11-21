@@ -24,7 +24,7 @@ const navMain = [
     items: [
       {
         title: 'My Children',
-        url: '/parent/students',
+        url: '/parent/children',
       },
     ],
   },

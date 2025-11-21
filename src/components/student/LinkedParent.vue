@@ -3,12 +3,14 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { parentStudentLinksService } from '@/services/parent-student-links.service'
 import { useToast } from '@/composables/useToast'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Users, UserX } from 'lucide-vue-next'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
 const toast = useToast()
+const { confirm } = useConfirmDialog()
 const linkedParent = ref<any>(null)
 const loading = ref(false)
 let channel: RealtimeChannel | null = null
@@ -34,13 +36,12 @@ async function loadLinkedParent() {
 }
 
 async function handleRemoveParent() {
-  if (
-    !confirm(
+  const confirmed = await confirm({
+    title: 'Remove Parent Link',
+    description:
       'Are you sure you want to remove the link with your parent? They will no longer be able to view your progress.',
-    )
-  ) {
-    return
-  }
+  })
+  if (!confirmed) return
 
   try {
     await parentStudentLinksService.removeLink(linkedParent.value.link_id)

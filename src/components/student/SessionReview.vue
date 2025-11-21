@@ -58,6 +58,7 @@ async function loadSessionReview() {
 }
 
 onMounted(() => {
+  console.log('session review mounted')
   loadSessionReview()
 })
 </script>

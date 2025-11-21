@@ -56,6 +56,12 @@ const router = createRouter({
       component: () => import('@/views/admin/QuestionsPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'admin' },
     },
+    {
+      path: '/admin/question-statistics',
+      name: 'admin-question-statistics',
+      component: () => import('@/views/admin/QuestionStatisticsPage.vue'),
+      meta: { requiresAuth: true, requiredRole: 'admin' },
+    },
     // Parent routes
     {
       path: '/parent',
@@ -75,7 +81,7 @@ const router = createRouter({
       meta: { requiresAuth: true, requiredRole: 'parent' },
     },
     {
-      path: '/parent/progress/:childrenId',
+      path: '/parent/progress/:studentId',
       name: 'parent-student-progress',
       component: () => import('@/views/parent/ChildrenProgressPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'parent' },

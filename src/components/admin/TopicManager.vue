@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import type { ColumnDef, SortingState } from '@tanstack/vue-table'
+import { ref, onMounted, computed, h } from 'vue'
+import { FlexRender, getCoreRowModel, getSortedRowModel, useVueTable } from '@tanstack/vue-table'
 import { topicService } from '@/services/topic.service'
 import { subjectService } from '@/services/subject.service'
 import { gradeLevelService } from '@/services/grade-level.service'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
+import { valueUpdater } from '@/lib/utils'
 import type { Topic, Subject, GradeLevel } from '@/types/domain.types'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -34,6 +37,17 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 
+interface TopicRow {
+  id: string
+  name: string
+  subject_id: string
+  subject_name: string
+  grade_level_name: string
+  description: string | null
+  original: Topic
+}
+
+const { confirm } = useConfirmDialog()
 const topics = ref<Topic[]>([])
 const subjects = ref<Subject[]>([])
 const gradeLevels = ref<GradeLevel[]>([])
@@ -42,6 +56,7 @@ const dialogOpen = ref(false)
 const editingId = ref<string | null>(null)
 const selectedGradeLevelFilter = ref<string | null>(null)
 const selectedSubjectFilter = ref<string | null>(null)
+const sorting = ref<SortingState>([])
 
 const formData = ref({
   name: '',
@@ -69,6 +84,86 @@ const filteredTopics = computed(() => {
   return result
 })
 
+const tableData = computed<TopicRow[]>(() =>
+  filteredTopics.value.map((t) => ({
+    id: t.id,
+    name: t.name,
+    subject_id: t.subject_id,
+    subject_name: getSubjectName(t.subject_id),
+    grade_level_name: getGradeLevelName(t.subject_id),
+    description: t.description,
+    original: t,
+  })),
+)
+
+function getSubjectName(subjectId: string): string {
+  return subjects.value.find((s) => s.id === subjectId)?.name || 'Unknown'
+}
+
+function getGradeLevelName(subjectId: string): string {
+  const subject = subjects.value.find((s) => s.id === subjectId)
+  if (!subject) return 'Unknown'
+  return gradeLevels.value.find((gl) => gl.id === subject.grade_level_id)?.name || 'Unknown'
+}
+
+const columns: ColumnDef<TopicRow>[] = [
+  {
+    accessorKey: 'name',
+    header: 'Topic Name',
+    cell: ({ row }) => h('span', { class: 'font-medium' }, row.getValue('name')),
+  },
+  {
+    accessorKey: 'subject_name',
+    header: 'Subject',
+    cell: ({ row }) => h(Badge, { variant: 'secondary' }, () => row.getValue('subject_name')),
+  },
+  {
+    accessorKey: 'grade_level_name',
+    header: 'Grade Level',
+    cell: ({ row }) => h(Badge, { variant: 'outline' }, () => row.getValue('grade_level_name')),
+  },
+  {
+    id: 'actions',
+    header: () => h('div', { class: 'text-right' }, 'Actions'),
+    cell: ({ row }) =>
+      h('div', { class: 'text-right space-x-2' }, [
+        h(
+          Button,
+          {
+            size: 'sm',
+            variant: 'outline',
+            onClick: () => openEditDialog(row.original.original),
+          },
+          () => 'Edit',
+        ),
+        h(
+          Button,
+          {
+            size: 'sm',
+            variant: 'destructive',
+            onClick: () => handleDelete(row.original.id),
+          },
+          () => 'Delete',
+        ),
+      ]),
+  },
+]
+
+const table = useVueTable({
+  get data() {
+    return tableData.value
+  },
+  columns,
+  getCoreRowModel: getCoreRowModel(),
+  getSortedRowModel: getSortedRowModel(),
+  onSortingChange: (updaterOrValue) => valueUpdater(updaterOrValue, sorting),
+  state: {
+    get sorting() {
+      return sorting.value
+    },
+  },
+})
+
 async function loadTopics() {
   loading.value = true
   try {
@@ -94,16 +189,6 @@ async function loadGradeLevels() {
   } catch (error) {
     console.error('Failed to load grade levels:', error)
   }
-}
-
-function getSubjectName(subjectId: string): string {
-  return subjects.value.find((s) => s.id === subjectId)?.name || 'Unknown'
-}
-
-function getGradeLevelName(subjectId: string): string {
-  const subject = subjects.value.find((s) => s.id === subjectId)
-  if (!subject) return 'Unknown'
-  return gradeLevels.value.find((gl) => gl.id === subject.grade_level_id)?.name || 'Unknown'
 }
 
 function openCreateDialog() {
@@ -141,9 +226,11 @@ async function handleSubmit() {
 }
 
 async function handleDelete(id: string) {
-  if (!confirm('Are you sure you want to delete this topic?')) {
-    return
-  }
+  const confirmed = await confirm({
+    title: 'Delete Topic',
+    description: 'Are you sure you want to delete this topic?',
+  })
+  if (!confirmed) return
 
   try {
     await topicService.delete(id)
@@ -165,12 +252,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card>
-    <CardHeader>
+  <div class="space-y-4">
+    <div>
       <div class="flex items-center justify-between">
         <div>
-          <CardTitle>Topics</CardTitle>
-          <CardDescription>Manage topics within subjects</CardDescription>
+          <h2 class="text-lg font-semibold">Topics</h2>
+          <p class="text-sm text-muted-foreground">Manage topics within subjects</p>
         </div>
         <div class="flex gap-2">
           <Select v-model="selectedGradeLevelFilter" @update:model-value="handleGradeLevelChange">
@@ -248,8 +335,8 @@ onMounted(() => {
           </Dialog>
         </div>
       </div>
-    </CardHeader>
-    <CardContent>
+    </div>
+    <div>
       <div v-if="loading" class="text-center py-8 text-gray-500">Loading...</div>
       <div v-else-if="filteredTopics.length === 0" class="text-center py-8 text-gray-500">
         {{
@@ -258,33 +345,37 @@ onMounted(() => {
             : 'No topics yet. Click "Add Topic" to create one.'
         }}
       </div>
-      <Table v-else>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Topic Name</TableHead>
-            <TableHead>Subject</TableHead>
-            <TableHead>Grade Level</TableHead>
-            <TableHead class="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow v-for="topic in filteredTopics" :key="topic.id">
-            <TableCell class="font-medium">{{ topic.name }}</TableCell>
-            <TableCell>
-              <Badge variant="secondary">{{ getSubjectName(topic.subject_id) }}</Badge>
-            </TableCell>
-            <TableCell>
-              <Badge variant="outline">{{ getGradeLevelName(topic.subject_id) }}</Badge>
-            </TableCell>
-            <TableCell class="text-right space-x-2">
-              <Button size="sm" variant="outline" @click="openEditDialog(topic)"> Edit </Button>
-              <Button size="sm" variant="destructive" @click="handleDelete(topic.id)">
-                Delete
-              </Button>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </CardContent>
-  </Card>
+      <div v-else class="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow v-for="headerGroup in table.getHeaderGroups()" :key="headerGroup.id">
+              <TableHead v-for="header in headerGroup.headers" :key="header.id">
+                <FlexRender
+                  v-if="!header.isPlaceholder"
+                  :render="header.column.columnDef.header"
+                  :props="header.getContext()"
+                />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <template v-if="table.getRowModel().rows?.length">
+              <TableRow v-for="row in table.getRowModel().rows" :key="row.id">
+                <TableCell v-for="cell in row.getVisibleCells()" :key="cell.id">
+                  <FlexRender :render="cell.column.columnDef.cell" :props="cell.getContext()" />
+                </TableCell>
+              </TableRow>
+            </template>
+            <template v-else>
+              <TableRow>
+                <TableCell :colspan="columns.length" class="h-24 text-center">
+                  No results.
+                </TableCell>
+              </TableRow>
+            </template>
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  </div>
 </template>

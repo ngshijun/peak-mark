@@ -2,12 +2,14 @@
 import { onMounted } from 'vue'
 import { useInvitations } from '@/composables/useInvitations'
 import { useToast } from '@/composables/useToast'
+import { useConfirmDialog } from '@/composables/useConfirmDialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { X, Trash2 } from 'lucide-vue-next'
 
 const toast = useToast()
+const { confirm } = useConfirmDialog()
 const {
   sentInvitations,
   loadSentInvitations,
@@ -61,9 +63,11 @@ function isExpired(expiresAt: string): boolean {
 }
 
 async function handleCancel(invitationId: string) {
-  if (!confirm('Are you sure you want to cancel this invitation?')) {
-    return
-  }
+  const confirmed = await confirm({
+    title: 'Cancel Invitation',
+    description: 'Are you sure you want to cancel this invitation?',
+  })
+  if (!confirmed) return
 
   try {
     await cancelInvitation(invitationId)
@@ -75,9 +79,11 @@ async function handleCancel(invitationId: string) {
 }
 
 async function handleDelete(invitationId: string) {
-  if (!confirm('Are you sure you want to remove this invitation?')) {
-    return
-  }
+  const confirmed = await confirm({
+    title: 'Remove Invitation',
+    description: 'Are you sure you want to remove this invitation?',
+  })
+  if (!confirmed) return
 
   try {
     await deleteInvitation(invitationId)
