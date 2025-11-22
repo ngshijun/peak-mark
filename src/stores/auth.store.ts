@@ -12,6 +12,7 @@ export const useAuthStore = defineStore('auth', () => {
   const profile = ref<Profile | null>(null)
   const loading = ref(false)
   const initialized = ref(false)
+  let authSubscription: { unsubscribe: () => void } | null = null
 
   // Getters
   const isAuthenticated = computed(() => !!user.value)
@@ -36,12 +37,44 @@ export const useAuthStore = defineStore('auth', () => {
         const userProfile = await profileService.ensureProfileExists(session.user.id)
         profile.value = userProfile
       }
+
+      // Keep auth state in sync (handle cross-tab sign out / token refresh)
+      await setupAuthListener()
     } catch (error) {
       console.error('Failed to initialize auth:', error)
     } finally {
       loading.value = false
       initialized.value = true
     }
+  }
+
+  async function setupAuthListener() {
+    if (authSubscription) return
+
+    const {
+      data: { subscription },
+    } = authService.onAuthStateChange(async (event, session) => {
+      // No session -> clear state; if explicit sign-out, redirect to login
+      if (!session?.user) {
+        user.value = null
+        profile.value = null
+
+        if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
+          router.push('/login')
+        }
+        return
+      }
+
+      // Session exists -> keep user/profile fresh
+      user.value = session.user
+      try {
+        profile.value = await profileService.ensureProfileExists(session.user.id)
+      } catch (err) {
+        console.error('Failed to sync profile on auth change:', err)
+      }
+    })
+
+    authSubscription = subscription
   }
 
   async function signUp(data: {
@@ -148,5 +181,6 @@ export const useAuthStore = defineStore('auth', () => {
     signOut,
     updateProfile,
     loadProfile,
+    setupAuthListener,
   }
 })

@@ -15,5 +15,6 @@ app.use(router)
 // Initialize auth before mounting
 const authStore = useAuthStore()
 authStore.initialize().then(() => {
+  authStore.setupAuthListener()
   app.mount('#app')
 })

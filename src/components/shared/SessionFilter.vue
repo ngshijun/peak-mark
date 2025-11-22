@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
-import { gradeLevelService } from '@/services/grade-level.service'
-import { subjectService } from '@/services/subject.service'
-import { topicService } from '@/services/topic.service'
 import type { GradeLevel, Subject, Topic } from '@/types/domain.types'
+import { useCurriculumStore } from '@/stores/curriculum.store'
 import {
   Select,
   SelectContent,
@@ -32,11 +30,12 @@ const emit = defineEmits<{
   'update:modelGradeLevelId': [value: string | null]
 }>()
 
-const gradeLevels = ref<GradeLevel[]>([])
-const allSubjects = ref<Subject[]>([])
+const curriculumStore = useCurriculumStore()
+const gradeLevels = computed<GradeLevel[]>(() => curriculumStore.gradeLevels)
+const allSubjects = computed<Subject[]>(() => curriculumStore.subjects)
 const topics = ref<Topic[]>([])
-const loadingGradeLevels = ref(true)
-const loadingSubjects = ref(true)
+const loadingGradeLevels = computed(() => curriculumStore.loading && !curriculumStore.initialized)
+const loadingSubjects = computed(() => curriculumStore.loading && !curriculumStore.initialized)
 const loadingTopics = ref(false)
 
 const selectedGradeLevel = ref<string>(props.modelGradeLevelId || 'all')
@@ -51,28 +50,6 @@ const subjects = computed(() => {
   return allSubjects.value.filter((s) => s.grade_level_id === selectedGradeLevel.value)
 })
 
-async function loadGradeLevels() {
-  loadingGradeLevels.value = true
-  try {
-    gradeLevels.value = await gradeLevelService.getAll()
-  } catch (error) {
-    console.error('Failed to load grade levels:', error)
-  } finally {
-    loadingGradeLevels.value = false
-  }
-}
-
-async function loadSubjects() {
-  loadingSubjects.value = true
-  try {
-    allSubjects.value = await subjectService.getAll()
-  } catch (error) {
-    console.error('Failed to load subjects:', error)
-  } finally {
-    loadingSubjects.value = false
-  }
-}
-
 async function loadTopics(subjectId: string | null) {
   if (!subjectId || subjectId === 'all') {
     topics.value = []
@@ -81,7 +58,12 @@ async function loadTopics(subjectId: string | null) {
 
   loadingTopics.value = true
   try {
-    topics.value = await topicService.getBySubject(subjectId)
+    topics.value = curriculumStore.getTopicsBySubject(subjectId)
+    // If the store didn't have topics yet (rare), refresh once
+    if (topics.value.length === 0 && !curriculumStore.loading) {
+      await curriculumStore.refreshTopics()
+      topics.value = curriculumStore.getTopicsBySubject(subjectId)
+    }
   } catch (error) {
     console.error('Failed to load topics:', error)
   } finally {
@@ -112,10 +94,7 @@ watch(selectedTopic, (newValue) => {
 })
 
 onMounted(() => {
-  if (props.showGradeLevel) {
-    loadGradeLevels()
-  }
-  loadSubjects()
+  curriculumStore.loadAll()
   if (props.modelSubjectId) {
     loadTopics(props.modelSubjectId)
   }

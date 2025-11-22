@@ -27,7 +27,8 @@
       "Bash(npm install:*)",
       "mcp__supabase__list_tables",
       "mcp__context7__resolve-library-id",
-      "mcp__context7__get-library-docs"
+      "mcp__context7__get-library-docs",
+      "mcp__supabase__get_advisors"
     ]
   },
   "enableAllProjectMcpServers": true,

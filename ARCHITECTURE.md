@@ -614,6 +614,12 @@ src/
     └── session-utils.ts              # Score calculation, time formatting
 ```
 
+### Client-side caching (Pinia)
+
+- `useCurriculumStore`: caches grade levels, subjects, topics with `loadAll(force?)`, `refresh*` helpers, and lookup helpers (`getSubjectsByGradeLevel`, `getTopicsBySubject`) to avoid repeated Supabase reads across student/admin views.
+- `useSessionStore`: caches practice sessions per student with `loadSessions(studentId, force?)`, `getSessions`, and `isLoading` helpers to reuse history data between views.
+- After mutations (create/update/delete), refresh the relevant store data to keep the cache in sync.
+
 ---
 
 ## Key Technical Decisions

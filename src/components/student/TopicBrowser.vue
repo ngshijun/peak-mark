@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { subjectService } from '@/services/subject.service'
-import { topicService } from '@/services/topic.service'
-import { gradeLevelService } from '@/services/grade-level.service'
 import { useAuth } from '@/composables/useAuth'
 import type { Subject, Topic, GradeLevel } from '@/types/domain.types'
+import { useCurriculumStore } from '@/stores/curriculum.store'
+import { storeToRefs } from 'pinia'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -16,10 +15,8 @@ const emit = defineEmits<{
 }>()
 
 const { profile } = useAuth()
-const subjects = ref<Subject[]>([])
-const topics = ref<Topic[]>([])
-const gradeLevels = ref<GradeLevel[]>([])
-const loading = ref(false)
+const curriculumStore = useCurriculumStore()
+const { gradeLevels, subjects, topics, loading, initialized } = storeToRefs(curriculumStore)
 const expandedSubjects = ref<Set<string>>(new Set())
 
 const studentGradeLevel = computed(() => profile.value?.grade_level || 1)
@@ -27,11 +24,11 @@ const studentGradeLevel = computed(() => profile.value?.grade_level || 1)
 const filteredSubjects = computed(() => {
   const gradeLevel = gradeLevels.value.find((gl) => gl.display_order === studentGradeLevel.value)
   if (!gradeLevel) return []
-  return subjects.value.filter((s) => s.grade_level_id === gradeLevel.id)
+  return curriculumStore.getSubjectsByGradeLevel(gradeLevel.id)
 })
 
 function getTopicsForSubject(subjectId: string): Topic[] {
-  return topics.value.filter((t) => t.subject_id === subjectId)
+  return curriculumStore.getTopicsBySubject(subjectId)
 }
 
 function toggleSubject(subjectId: string) {
@@ -46,30 +43,12 @@ function isExpanded(subjectId: string): boolean {
   return expandedSubjects.value.has(subjectId)
 }
 
-async function loadData() {
-  loading.value = true
-  try {
-    const [loadedGradeLevels, loadedSubjects, loadedTopics] = await Promise.all([
-      gradeLevelService.getAll(),
-      subjectService.getAll(),
-      topicService.getAll(),
-    ])
-    gradeLevels.value = loadedGradeLevels
-    subjects.value = loadedSubjects
-    topics.value = loadedTopics
-  } catch (error) {
-    console.error('Failed to load data:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
 function handleStartSession(topicId: string) {
   emit('startSession', topicId)
 }
 
 onMounted(() => {
-  loadData()
+  curriculumStore.loadAll()
 })
 </script>
 
@@ -83,7 +62,9 @@ onMounted(() => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div v-if="loading" class="text-center py-8 text-gray-500">Loading topics...</div>
+        <div v-if="loading && !initialized" class="text-center py-8 text-gray-500">
+          Loading topics...
+        </div>
         <div v-else-if="filteredSubjects.length === 0" class="text-center py-8 text-gray-500">
           No subjects available for your grade level yet.
         </div>

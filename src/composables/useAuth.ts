@@ -7,7 +7,8 @@ export function useAuth() {
   const { user, profile, loading, isAuthenticated, userRole, isAdmin, isParent, isStudent } =
     storeToRefs(authStore)
 
-  const { initialize, signUp, signIn, signOut, updateProfile, loadProfile } = authStore
+  const { initialize, signUp, signIn, signOut, updateProfile, loadProfile, setupAuthListener } =
+    authStore
 
   return {
     // State
@@ -29,5 +30,6 @@ export function useAuth() {
     signOut,
     updateProfile,
     loadProfile,
+    setupAuthListener,
   }
 }

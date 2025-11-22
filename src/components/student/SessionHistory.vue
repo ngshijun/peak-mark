@@ -3,8 +3,8 @@ import type { ColumnDef, SortingState } from '@tanstack/vue-table'
 import { ref, onMounted, computed, h } from 'vue'
 import { FlexRender, getCoreRowModel, getSortedRowModel, useVueTable } from '@tanstack/vue-table'
 import { ArrowUpDown, Calendar, CheckCircle2 } from 'lucide-vue-next'
-import { sessionService } from '@/services/session.service'
 import { useAuth } from '@/composables/useAuth'
+import { useSessionStore } from '@/stores/session.store'
 import { valueUpdater } from '@/lib/utils'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +44,7 @@ interface SessionRow {
 }
 
 const { user } = useAuth()
+const sessionStore = useSessionStore()
 const sessions = ref<any[]>([])
 const loading = ref(true)
 const sorting = ref<SortingState>([])
@@ -214,7 +215,7 @@ async function loadSessions() {
   if (!user.value) return
 
   try {
-    sessions.value = await sessionService.getStudentSessions(user.value.id)
+    sessions.value = await sessionStore.loadSessions(user.value.id)
   } catch (error) {
     console.error('Failed to load sessions:', error)
   } finally {
