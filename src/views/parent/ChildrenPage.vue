@@ -18,11 +18,7 @@ function handleInvitationAccepted() {
 </script>
 
 <template>
-  <MainLayout
-    breadcrumb-home="/parent"
-    breadcrumb-home-label="Parent Dashboard"
-    breadcrumb-current="My Children"
-  >
+  <MainLayout>
     <div class="space-y-6">
       <div class="flex items-center justify-between">
         <div>

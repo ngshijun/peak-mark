@@ -4,11 +4,7 @@ import QuestionStatistics from '@/components/admin/QuestionStatistics.vue'
 </script>
 
 <template>
-  <MainLayout
-    breadcrumb-home="/admin"
-    breadcrumb-home-label="Admin Dashboard"
-    breadcrumb-current="Question Statistics"
-  >
+  <MainLayout>
     <QuestionStatistics />
   </MainLayout>
 </template>

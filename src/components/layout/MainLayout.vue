@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAuth } from '@/composables/useAuth'
+import { useBreadcrumbs, type BreadcrumbItem } from '@/composables/useBreadcrumbs'
 import AdminSidebar from './AdminSidebar.vue'
 import ParentSidebar from './ParentSidebar.vue'
 import StudentSidebar from './StudentSidebar.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import {
   Breadcrumb,
-  BreadcrumbItem,
+  BreadcrumbItem as BreadcrumbItemComponent,
   BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
@@ -17,18 +18,17 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
 interface Props {
-  breadcrumbHome?: string
-  breadcrumbHomeLabel?: string
-  breadcrumbCurrent?: string
+  /**
+   * Optional breadcrumb items to override auto-generation from route metadata.
+   * If not provided, breadcrumbs will be automatically generated from router configuration.
+   */
+  breadcrumbs?: BreadcrumbItem[]
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  breadcrumbHome: '/',
-  breadcrumbHomeLabel: 'Dashboard',
-  breadcrumbCurrent: '',
-})
+const props = defineProps<Props>()
 
 const { profile } = useAuth()
+const { breadcrumbs } = useBreadcrumbs(props.breadcrumbs)
 
 const SidebarComponent = computed(() => {
   switch (profile.value?.role) {
@@ -56,20 +56,18 @@ const SidebarComponent = computed(() => {
           <Separator orientation="vertical" class="mr-2 h-4" />
           <Breadcrumb>
             <BreadcrumbList>
-              <BreadcrumbItem v-if="breadcrumbHome" class="hidden md:block">
-                <BreadcrumbLink as-child>
-                  <RouterLink :to="breadcrumbHome">
-                    {{ breadcrumbHomeLabel }}
-                  </RouterLink>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator
-                v-if="breadcrumbHome && breadcrumbCurrent"
-                class="hidden md:block"
-              />
-              <BreadcrumbItem v-if="breadcrumbCurrent">
-                <BreadcrumbPage>{{ breadcrumbCurrent }}</BreadcrumbPage>
-              </BreadcrumbItem>
+              <template v-for="(item, index) in breadcrumbs" :key="item.path">
+                <BreadcrumbItemComponent class="hidden md:block">
+                  <BreadcrumbLink v-if="index < breadcrumbs.length - 1" as-child>
+                    <RouterLink :to="item.path">{{ item.label }}</RouterLink>
+                  </BreadcrumbLink>
+                  <BreadcrumbPage v-else>{{ item.label }}</BreadcrumbPage>
+                </BreadcrumbItemComponent>
+                <BreadcrumbSeparator
+                  v-if="index < breadcrumbs.length - 1"
+                  class="hidden md:block"
+                />
+              </template>
             </BreadcrumbList>
           </Breadcrumb>
         </div>

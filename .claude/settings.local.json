@@ -28,7 +28,9 @@
       "mcp__supabase__list_tables",
       "mcp__context7__resolve-library-id",
       "mcp__context7__get-library-docs",
-      "mcp__supabase__get_advisors"
+      "mcp__supabase__get_advisors",
+      "Bash(tree:*)",
+      "Bash(wc:*)"
     ]
   },
   "enableAllProjectMcpServers": true,

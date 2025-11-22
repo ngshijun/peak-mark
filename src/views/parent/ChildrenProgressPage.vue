@@ -5,7 +5,6 @@ import {
   studentProgressService,
   type SessionWithDetails,
 } from '@/services/student-progress.service'
-import MainLayout from '@/components/layout/MainLayout.vue'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-vue-next'
 import ChildProgressHeader from '@/components/parent/ChildProgressHeader.vue'
@@ -126,52 +125,44 @@ onMounted(() => {
 </script>
 
 <template>
-  <MainLayout
-    breadcrumb-home="/parent"
-    breadcrumb-home-label="Parent Dashboard"
-    :breadcrumb-current="
-      selectedSession ? 'Session Review' : student?.full_name || 'Student Progress'
-    "
-  >
-    <!-- Session Review View -->
-    <ChildSessionReview
-      v-if="selectedSession"
-      :session="selectedSession"
-      :student-id="studentId"
-      @back="handleBack"
-    />
+  <!-- Session Review View -->
+  <ChildSessionReview
+    v-if="selectedSession"
+    :session="selectedSession"
+    :student-id="studentId"
+    @back="handleBack"
+  />
 
-    <!-- Main Progress View -->
-    <div v-else class="space-y-6">
-      <!-- Back Button -->
-      <Button variant="ghost" size="sm" @click="router.push('/parent/reports')">
-        <ArrowLeft class="h-4 w-4 mr-2" />
-        Back to Reports
-      </Button>
+  <!-- Main Progress View -->
+  <div v-else class="space-y-6">
+    <!-- Back Button -->
+    <Button variant="ghost" size="sm" @click="router.push('/parent/reports')">
+      <ArrowLeft class="h-4 w-4 mr-2" />
+      Back to Reports
+    </Button>
 
-      <div v-if="loading" class="text-center py-12 text-gray-500">Loading student data...</div>
+    <div v-if="loading" class="text-center py-12 text-gray-500">Loading student data...</div>
 
-      <template v-else-if="student">
-        <ChildProgressHeader :full-name="student.full_name" :grade-level="student.grade_level" />
+    <template v-else-if="student">
+      <ChildProgressHeader :full-name="student.full_name" :grade-level="student.grade_level" />
 
-        <!-- Filter -->
-        <SessionFilter
-          v-model:model-grade-level-id="filterGradeLevelId"
-          v-model:model-subject-id="filterSubjectId"
-          v-model:model-topic-id="filterTopicId"
-          show-grade-level
-        />
+      <!-- Filter -->
+      <SessionFilter
+        v-model:model-grade-level-id="filterGradeLevelId"
+        v-model:model-subject-id="filterSubjectId"
+        v-model:model-topic-id="filterTopicId"
+        show-grade-level
+      />
 
-        <ChildStatsCards :stats="filteredStats" />
+      <ChildStatsCards :stats="filteredStats" />
 
-        <ChildTopicBreakdown :topics="filteredStats.topicBreakdown" />
+      <ChildTopicBreakdown :topics="filteredStats.topicBreakdown" />
 
-        <ChildSessionHistory
-          :sessions="filteredSessions"
-          :student-name="student.full_name"
-          @view-session="handleViewSession"
-        />
-      </template>
-    </div>
-  </MainLayout>
+      <ChildSessionHistory
+        :sessions="filteredSessions"
+        :student-name="student.full_name"
+        @view-session="handleViewSession"
+      />
+    </template>
+  </div>
 </template>

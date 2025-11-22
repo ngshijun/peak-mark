@@ -39,13 +39,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <MainLayout
-    breadcrumb-home="/student"
-    breadcrumb-home-label="Student Dashboard"
-    :breadcrumb-current="
-      activeSessionTopicId || activeSessionId ? 'Practice Session' : 'Browse Topics'
-    "
-  >
+  <MainLayout>
     <!-- Practice Session Active -->
     <PracticeSession
       v-if="activeSessionTopicId || activeSessionId"

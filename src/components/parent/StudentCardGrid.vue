@@ -44,7 +44,7 @@ function getScoreColor(score: number | null): string {
 }
 
 function viewStudentProgress(studentId: string) {
-  router.push(`/parent/progress/${studentId}`)
+  router.push(`/parent/reports/${studentId}`)
 }
 
 async function loadStudents() {
