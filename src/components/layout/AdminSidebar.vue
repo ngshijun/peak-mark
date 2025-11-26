@@ -25,9 +25,19 @@ const { profile } = useAuth()
 
 const navMain = [
   {
+    title: 'Dashboard',
+    icon: LayoutDashboard,
+    isActive: true,
+    items: [
+      {
+        title: 'Overview',
+        url: '/admin/dashboard',
+      },
+    ],
+  },
+  {
     title: 'Curriculum',
     icon: BookOpen,
-    isActive: true,
     items: [
       {
         title: 'Grade Levels',

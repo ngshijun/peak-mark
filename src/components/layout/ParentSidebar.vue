@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GraduationCap, Users, BarChart3 } from 'lucide-vue-next'
+import { GraduationCap, Users, BarChart3, LayoutDashboard } from 'lucide-vue-next'
 import { useAuth } from '@/composables/useAuth'
 import NavMain from './NavMain.vue'
 import NavUser from './NavUser.vue'
@@ -18,9 +18,19 @@ const { profile } = useAuth()
 
 const navMain = [
   {
+    title: 'Dashboard',
+    icon: LayoutDashboard,
+    isActive: true,
+    items: [
+      {
+        title: 'Overview',
+        url: '/parent/dashboard',
+      },
+    ],
+  },
+  {
     title: 'Children',
     icon: Users,
-    isActive: true,
     items: [
       {
         title: 'My Children',

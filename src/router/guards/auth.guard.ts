@@ -21,9 +21,9 @@ export async function authGuard(
   if (to.path.startsWith('/login') || to.path.startsWith('/signup')) {
     // Redirect to dashboard if already authenticated
     if (authStore.isAuthenticated) {
-      if (authStore.isAdmin) return next('/admin')
-      if (authStore.isParent) return next('/parent')
-      if (authStore.isStudent) return next('/student')
+      if (authStore.isAdmin) return next('/admin/dashboard')
+      if (authStore.isParent) return next('/parent/dashboard')
+      if (authStore.isStudent) return next('/student/dashboard')
     }
     return next()
   }

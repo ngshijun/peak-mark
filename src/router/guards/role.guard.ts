@@ -56,11 +56,11 @@ export function roleGuard(
 function getRoleDashboard(role: string | null): string {
   switch (role) {
     case 'admin':
-      return '/admin'
+      return '/admin/dashboard'
     case 'parent':
-      return '/parent'
+      return '/parent/dashboard'
     case 'student':
-      return '/student'
+      return '/student/dashboard'
     default:
       return '/login'
   }

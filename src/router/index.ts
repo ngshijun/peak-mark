@@ -29,7 +29,13 @@ const router = createRouter({
     // Admin routes
     {
       path: '/admin',
-      redirect: '/admin/grade-levels',
+      redirect: '/admin/dashboard',
+      meta: { requiresAuth: true, requiredRole: 'admin', breadcrumb: 'Dashboard' },
+    },
+    {
+      path: '/admin/dashboard',
+      name: 'admin-dashboard',
+      component: () => import('@/views/admin/DashboardPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'admin', breadcrumb: 'Dashboard' },
     },
     {
@@ -77,7 +83,13 @@ const router = createRouter({
     // Parent routes
     {
       path: '/parent',
-      redirect: '/parent/children',
+      redirect: '/parent/dashboard',
+      meta: { requiresAuth: true, requiredRole: 'parent', breadcrumb: 'Dashboard' },
+    },
+    {
+      path: '/parent/dashboard',
+      name: 'parent-dashboard',
+      component: () => import('@/views/parent/DashboardPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'parent', breadcrumb: 'Dashboard' },
     },
     {
@@ -113,7 +125,13 @@ const router = createRouter({
     // Student routes
     {
       path: '/student',
-      redirect: '/student/practice',
+      redirect: '/student/dashboard',
+      meta: { requiresAuth: true, requiredRole: 'student', breadcrumb: 'Dashboard' },
+    },
+    {
+      path: '/student/dashboard',
+      name: 'student-dashboard',
+      component: () => import('@/views/student/DashboardPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'student', breadcrumb: 'Dashboard' },
     },
     {
