@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase.ts'
 import type { UserRole } from '@/types/enums'
+import { ApiError } from '@/utils/api-error'
 
 export interface SignUpData {
   email: string
@@ -33,7 +34,7 @@ export const authService = {
     })
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data
@@ -49,7 +50,7 @@ export const authService = {
     })
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data
@@ -62,7 +63,7 @@ export const authService = {
     const { error } = await supabase.auth.signOut()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
   },
 
@@ -73,7 +74,7 @@ export const authService = {
     const { data, error } = await supabase.auth.getSession()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data.session
@@ -86,7 +87,7 @@ export const authService = {
     const { data, error } = await supabase.auth.getUser()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data.user

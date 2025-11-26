@@ -4,6 +4,8 @@ import type { GradeLevel, Subject, Topic } from '@/types/domain.types'
 import { gradeLevelService } from '@/services/grade-level.service'
 import { subjectService } from '@/services/subject.service'
 import { topicService } from '@/services/topic.service'
+import { logger } from '@/utils/logger'
+import { toast } from 'vue-sonner'
 
 /**
  * Shared cache for curriculum entities to avoid repeated fetches across views.
@@ -16,6 +18,10 @@ export const useCurriculumStore = defineStore('curriculum', () => {
 
   const loading = ref(false)
   const initialized = ref(false)
+  const error = ref<string | null>(null)
+
+  // Request deduplication
+  let loadPromise: Promise<void> | null = null
 
   const subjectsByGrade = computed(() => {
     const map = new Map<string, Subject[]>()
@@ -39,33 +45,77 @@ export const useCurriculumStore = defineStore('curriculum', () => {
 
   async function loadAll(force = false) {
     if (initialized.value && !force) return
-    loading.value = true
-    try {
-      const [loadedGradeLevels, loadedSubjects, loadedTopics] = await Promise.all([
-        gradeLevelService.getAll(),
-        subjectService.getAll(),
-        topicService.getAll(),
-      ])
 
-      gradeLevels.value = loadedGradeLevels
-      subjects.value = loadedSubjects
-      topics.value = loadedTopics
-      initialized.value = true
-    } finally {
-      loading.value = false
-    }
+    // Request deduplication: return existing promise if already loading
+    if (loadPromise) return loadPromise
+
+    loading.value = true
+    error.value = null
+
+    loadPromise = (async () => {
+      try {
+        const [loadedGradeLevels, loadedSubjects, loadedTopics] = await Promise.all([
+          gradeLevelService.getAll(),
+          subjectService.getAll(),
+          topicService.getAll(),
+        ])
+
+        gradeLevels.value = loadedGradeLevels
+        subjects.value = loadedSubjects
+        topics.value = loadedTopics
+        initialized.value = true
+      } catch (err) {
+        const message = 'Failed to load curriculum data'
+        error.value = message
+        logger.error(message, err)
+        toast.error(message)
+        throw err
+      } finally {
+        loading.value = false
+        loadPromise = null
+      }
+    })()
+
+    return loadPromise
   }
 
   async function refreshGradeLevels() {
-    gradeLevels.value = await gradeLevelService.getAll()
+    error.value = null
+    try {
+      gradeLevels.value = await gradeLevelService.getAll()
+    } catch (err) {
+      const message = 'Failed to refresh grade levels'
+      error.value = message
+      logger.error(message, err)
+      toast.error(message)
+      throw err
+    }
   }
 
   async function refreshSubjects() {
-    subjects.value = await subjectService.getAll()
+    error.value = null
+    try {
+      subjects.value = await subjectService.getAll()
+    } catch (err) {
+      const message = 'Failed to refresh subjects'
+      error.value = message
+      logger.error(message, err)
+      toast.error(message)
+      throw err
+    }
   }
 
   async function refreshTopics() {
-    topics.value = await topicService.getAll()
+    error.value = null
+    try {
+      topics.value = await topicService.getAll()
+    } catch (err) {
+      const message = 'Failed to refresh topics'
+      error.value = message
+      logger.error(message, err)
+      toast.error(message)
+      throw err
+    }
   }
 
   function getSubjectsByGradeLevel(gradeLevelId: string | null | undefined) {
@@ -78,6 +128,17 @@ export const useCurriculumStore = defineStore('curriculum', () => {
     return topicsBySubject.value.get(subjectId) || []
   }
 
+  // Reset store to initial state
+  function $reset() {
+    gradeLevels.value = []
+    subjects.value = []
+    topics.value = []
+    loading.value = false
+    initialized.value = false
+    error.value = null
+    loadPromise = null
+  }
+
   return {
     // state
     gradeLevels,
@@ -85,6 +146,7 @@ export const useCurriculumStore = defineStore('curriculum', () => {
     topics,
     loading,
     initialized,
+    error,
 
     // computed maps
     subjectsByGrade,
@@ -99,5 +161,6 @@ export const useCurriculumStore = defineStore('curriculum', () => {
     // helpers
     getSubjectsByGradeLevel,
     getTopicsBySubject,
+    $reset,
   }
 })

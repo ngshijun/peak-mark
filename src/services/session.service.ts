@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase.ts'
 import type { Database } from '@/types/database.types'
+import { ApiError } from '@/utils/api-error'
 
 type Session = Database['public']['Tables']['practice_sessions']['Row']
 type SessionInsert = Database['public']['Tables']['practice_sessions']['Insert']
@@ -14,7 +15,7 @@ export const sessionService = {
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    if (!user) throw new Error('User not authenticated')
+    if (!user) throw new ApiError('User not authenticated', 'UNAUTHENTICATED')
 
     // Start a session
     const { data: session, error: sessionError } = await supabase
@@ -27,7 +28,7 @@ export const sessionService = {
       .select()
       .single()
 
-    if (sessionError) throw sessionError
+    if (sessionError) throw ApiError.fromSupabaseError(sessionError)
 
     // Get 10 random questions for this topic
     const { data: questions, error: questionsError } = await supabase
@@ -36,10 +37,10 @@ export const sessionService = {
       .eq('topic_id', topicId)
       .limit(10)
 
-    if (questionsError) throw questionsError
+    if (questionsError) throw ApiError.fromSupabaseError(questionsError)
 
     if (!questions || questions.length === 0) {
-      throw new Error('No questions available for this topic')
+      throw new ApiError('No questions available for this topic', 'NO_QUESTIONS')
     }
 
     // Shuffle and pick up to 10 questions
@@ -55,7 +56,7 @@ export const sessionService = {
 
     const { error: sqError } = await supabase.from('session_questions').insert(sessionQuestions)
 
-    if (sqError) throw sqError
+    if (sqError) throw ApiError.fromSupabaseError(sqError)
 
     return { session, questions: selectedQuestions }
   },
@@ -83,7 +84,7 @@ export const sessionService = {
       .eq('id', sessionId)
       .single()
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data
   },
 
@@ -99,7 +100,7 @@ export const sessionService = {
       .eq('session_id', sessionId)
       .order('question_order')
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data
   },
 
@@ -109,7 +110,7 @@ export const sessionService = {
       .select('*')
       .eq('session_id', sessionId)
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data || []
   },
 
@@ -126,7 +127,7 @@ export const sessionService = {
       .select()
       .single()
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data
   },
 
@@ -143,7 +144,7 @@ export const sessionService = {
       .select()
       .single()
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data
   },
 
@@ -170,7 +171,7 @@ export const sessionService = {
       .eq('student_id', studentId)
       .order('started_at', { ascending: false })
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data || []
   },
 
@@ -206,7 +207,7 @@ export const sessionService = {
       .eq('session_id', sessionId)
       .order('question_order')
 
-    if (error) throw error
+    if (error) throw ApiError.fromSupabaseError(error)
     return data || []
   },
 }

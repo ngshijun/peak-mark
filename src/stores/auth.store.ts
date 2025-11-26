@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/types/domain.types'
 import { authService } from '@/services/auth.service'
 import { profileService } from '@/services/profile.service'
 import router from '@/router'
+import { logger } from '@/utils/logger'
+import { toast } from 'vue-sonner'
 
 export const useAuthStore = defineStore('auth', () => {
   // State
@@ -12,7 +14,9 @@ export const useAuthStore = defineStore('auth', () => {
   const profile = ref<Profile | null>(null)
   const loading = ref(false)
   const initialized = ref(false)
+  const error = ref<string | null>(null)
   let authSubscription: { unsubscribe: () => void } | null = null
+  let initPromise: Promise<void> | null = null
 
   // Getters
   const isAuthenticated = computed(() => !!user.value)
@@ -24,27 +28,40 @@ export const useAuthStore = defineStore('auth', () => {
   // Actions
   async function initialize() {
     if (initialized.value) return
+    if (initPromise) return initPromise
 
-    loading.value = true
+    initPromise = (async () => {
+      loading.value = true
+      error.value = null
+
+      try {
+        const session = await authService.getSession()
+
+        if (session?.user) {
+          user.value = session.user
+
+          // Ensure profile exists (creates if first login)
+          const userProfile = await profileService.ensureProfileExists(session.user.id)
+          profile.value = userProfile
+        }
+
+        // Keep auth state in sync (handle cross-tab sign out / token refresh)
+        await setupAuthListener()
+      } catch (err) {
+        const message = 'Failed to initialize authentication'
+        error.value = message
+        logger.error(message, err)
+        toast.error(message)
+      } finally {
+        loading.value = false
+        initialized.value = true
+      }
+    })()
 
     try {
-      const session = await authService.getSession()
-
-      if (session?.user) {
-        user.value = session.user
-
-        // Ensure profile exists (creates if first login)
-        const userProfile = await profileService.ensureProfileExists(session.user.id)
-        profile.value = userProfile
-      }
-
-      // Keep auth state in sync (handle cross-tab sign out / token refresh)
-      await setupAuthListener()
-    } catch (error) {
-      console.error('Failed to initialize auth:', error)
+      await initPromise
     } finally {
-      loading.value = false
-      initialized.value = true
+      initPromise = null
     }
   }
 
@@ -70,11 +87,19 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         profile.value = await profileService.ensureProfileExists(session.user.id)
       } catch (err) {
-        console.error('Failed to sync profile on auth change:', err)
+        logger.error('Failed to sync profile on auth change:', err)
       }
     })
 
     authSubscription = subscription
+  }
+
+  // Cleanup subscription when store is disposed
+  function cleanupAuthListener() {
+    if (authSubscription) {
+      authSubscription.unsubscribe()
+      authSubscription = null
+    }
   }
 
   async function signUp(data: {
@@ -152,12 +177,28 @@ export const useAuthStore = defineStore('auth', () => {
   async function loadProfile() {
     if (!user.value) return
 
+    error.value = null
+
     try {
       const userProfile = await profileService.getProfile(user.value.id)
       profile.value = userProfile
-    } catch (error) {
-      console.error('Failed to load profile:', error)
+    } catch (err) {
+      const message = 'Failed to load profile'
+      error.value = message
+      logger.error(message, err)
+      toast.error(message)
     }
+  }
+
+  // Reset store to initial state
+  function $reset() {
+    cleanupAuthListener()
+    user.value = null
+    profile.value = null
+    loading.value = false
+    initialized.value = false
+    error.value = null
+    initPromise = null
   }
 
   return {
@@ -166,6 +207,7 @@ export const useAuthStore = defineStore('auth', () => {
     profile,
     loading,
     initialized,
+    error,
 
     // Getters
     isAuthenticated,
@@ -182,5 +224,7 @@ export const useAuthStore = defineStore('auth', () => {
     updateProfile,
     loadProfile,
     setupAuthListener,
+    cleanupAuthListener,
+    $reset,
   }
 })

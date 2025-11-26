@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase.ts'
 import type { Profile, ProfileInsert, ProfileUpdate } from '@/types/domain.types'
+import { ApiError } from '@/utils/api-error'
 
 export const profileService = {
   /**
@@ -16,7 +17,7 @@ export const profileService = {
       .maybeSingle()
 
     if (fetchError) {
-      throw new Error(fetchError.message)
+      throw ApiError.fromSupabaseError(fetchError)
     }
 
     if (existing) {
@@ -30,16 +31,40 @@ export const profileService = {
     } = await supabase.auth.getUser()
 
     if (userError || !user) {
-      throw new Error(userError?.message || 'User not found')
+      throw new ApiError(
+        userError?.message || 'User not found',
+        'USER_NOT_FOUND'
+      )
     }
+
+    // Validate and extract user metadata
+    const fullName = user.user_metadata.full_name
+    if (typeof fullName !== 'string' || !fullName.trim()) {
+      throw new ApiError(
+        'Missing or invalid full_name in user metadata',
+        'INVALID_METADATA'
+      )
+    }
+
+    const dateOfBirth = user.user_metadata.date_of_birth
+    if (typeof dateOfBirth !== 'string' || !dateOfBirth) {
+      throw new ApiError(
+        'Missing or invalid date_of_birth in user metadata',
+        'INVALID_METADATA'
+      )
+    }
+
+    const role = user.user_metadata.role
+    const validRoles = ['admin', 'parent', 'student'] as const
+    const userRole = validRoles.includes(role) ? role : 'student'
 
     // Create profile from auth metadata
     const profileData: ProfileInsert = {
       id: user.id,
       email: user.email?.toLowerCase() || '',
-      full_name: user.user_metadata.full_name as string,
-      date_of_birth: user.user_metadata.date_of_birth as string,
-      role: (user.user_metadata.role || 'student') as 'admin' | 'parent' | 'student',
+      full_name: fullName,
+      date_of_birth: dateOfBirth,
+      role: userRole,
     }
 
     const { data: newProfile, error: insertError } = await supabase
@@ -49,7 +74,7 @@ export const profileService = {
       .single()
 
     if (insertError) {
-      throw new Error(insertError.message)
+      throw ApiError.fromSupabaseError(insertError)
     }
 
     return newProfile
@@ -66,7 +91,7 @@ export const profileService = {
       .maybeSingle()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data
@@ -84,7 +109,7 @@ export const profileService = {
       .single()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data
@@ -104,7 +129,7 @@ export const profileService = {
       .eq('parent_id', parentId)
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return (data || []).map((link: any) => link.student).filter(Boolean)
@@ -125,7 +150,7 @@ export const profileService = {
       .maybeSingle()
 
     if (error) {
-      throw new Error(error.message)
+      throw ApiError.fromSupabaseError(error)
     }
 
     return data?.parent || null

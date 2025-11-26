@@ -19,6 +19,11 @@ export function roleGuard(
 
   const role = authStore.userRole
 
+  // If role is null (no profile), redirect to setup
+  if (!role) {
+    return next('/setup')
+  }
+
   // Admin routes
   if (to.path.startsWith('/admin')) {
     if (role !== 'admin') {

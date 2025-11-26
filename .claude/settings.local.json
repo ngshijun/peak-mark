@@ -30,7 +30,8 @@
       "mcp__context7__get-library-docs",
       "mcp__supabase__get_advisors",
       "Bash(tree:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(npm run type-check:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
