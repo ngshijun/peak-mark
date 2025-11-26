@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { GraduationCap, BookOpen, FileQuestion, Users, LayoutDashboard } from 'lucide-vue-next'
+import {
+  GraduationCap,
+  BookOpen,
+  FileQuestion,
+  Users,
+  LayoutDashboard,
+  MessageSquare,
+} from 'lucide-vue-next'
 import { useAuth } from '@/composables/useAuth'
 import NavMain from './NavMain.vue'
 import NavUser from './NavUser.vue'
@@ -47,6 +54,10 @@ const navMain = [
       {
         title: 'Statistics',
         url: '/admin/question-statistics',
+      },
+      {
+        title: 'Feedback',
+        url: '/admin/feedback',
       },
     ],
   },

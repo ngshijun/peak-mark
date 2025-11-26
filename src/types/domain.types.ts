@@ -38,6 +38,11 @@ export type SessionQuestionInsert = Database['public']['Tables']['session_questi
 export type SessionAnswer = Database['public']['Tables']['session_answers']['Row']
 export type SessionAnswerInsert = Database['public']['Tables']['session_answers']['Insert']
 
+// Question Feedback types
+export type QuestionFeedback = Database['public']['Tables']['question_feedback']['Row']
+export type QuestionFeedbackInsert = Database['public']['Tables']['question_feedback']['Insert']
+export type QuestionFeedbackUpdate = Database['public']['Tables']['question_feedback']['Update']
+
 // Extended types for application use
 export interface QuestionWithDetails extends Question {
   topic?: Topic

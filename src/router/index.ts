@@ -62,6 +62,18 @@ const router = createRouter({
       component: () => import('@/views/admin/QuestionStatisticsPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'admin', breadcrumb: 'Question Statistics' },
     },
+    {
+      path: '/admin/feedback',
+      name: 'admin-feedback',
+      component: () => import('@/views/admin/FeedbackPage.vue'),
+      meta: { requiresAuth: true, requiredRole: 'admin', breadcrumb: 'Feedback' },
+    },
+    {
+      path: '/admin/profile',
+      name: 'admin-profile',
+      component: () => import('@/views/admin/ProfilePage.vue'),
+      meta: { requiresAuth: true, requiredRole: 'admin', breadcrumb: 'Profile' },
+    },
     // Parent routes
     {
       path: '/parent',
@@ -91,6 +103,12 @@ const router = createRouter({
           meta: { breadcrumb: 'Child Progress' },
         },
       ],
+    },
+    {
+      path: '/parent/profile',
+      name: 'parent-profile',
+      component: () => import('@/views/parent/ProfilePage.vue'),
+      meta: { requiresAuth: true, requiredRole: 'parent', breadcrumb: 'Profile' },
     },
     // Student routes
     {
@@ -127,6 +145,12 @@ const router = createRouter({
       name: 'student-invitations',
       component: () => import('@/views/student/ParentPage.vue'),
       meta: { requiresAuth: true, requiredRole: 'student', breadcrumb: 'Parent Invitations' },
+    },
+    {
+      path: '/student/profile',
+      name: 'student-profile',
+      component: () => import('@/views/student/ProfilePage.vue'),
+      meta: { requiresAuth: true, requiredRole: 'student', breadcrumb: 'Profile' },
     },
   ],
 })

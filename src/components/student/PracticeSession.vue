@@ -6,10 +6,11 @@ import { QuestionType } from '@/types/enums'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight, Flag } from 'lucide-vue-next'
 import QuestionRenderer from './QuestionRenderer.vue'
 import AnswerInput from './AnswerInput.vue'
 import ImmediateFeedback from './ImmediateFeedback.vue'
+import QuestionFeedbackDialog from './QuestionFeedbackDialog.vue'
 
 const props = defineProps<{
   topicId?: string
@@ -41,6 +42,7 @@ const {
 const showFeedback = ref(false)
 const isCorrect = ref(false)
 const userAnswer = ref<string | null>(null)
+const showFeedbackDialog = ref(false)
 
 const canSubmitAnswer = computed(() => {
   if (!currentQuestion.value) return false
@@ -111,6 +113,14 @@ function resetQuestion() {
   userAnswer.value = null
 }
 
+function openFeedbackDialog() {
+  showFeedbackDialog.value = true
+}
+
+function handleFeedbackSubmitted() {
+  toast.success('Thank you for helping us improve!')
+}
+
 onMounted(() => {
   initialize()
 })
@@ -161,17 +171,32 @@ onMounted(() => {
           />
 
           <!-- Action Buttons -->
-          <div class="flex justify-end gap-2 mt-6">
-            <Button v-if="!showFeedback" :disabled="!canSubmitAnswer" @click="checkAnswer">
-              Submit Answer
+          <div class="flex justify-between items-center mt-6">
+            <Button variant="ghost" size="sm" @click="openFeedbackDialog" class="gap-2">
+              <Flag class="h-4 w-4" />
+              Report Issue
             </Button>
-            <Button v-else @click="handleNextQuestion">
-              {{ isLastQuestion ? 'Complete Session' : 'Next Question' }}
-              <ArrowRight class="h-4 w-4 ml-2" />
-            </Button>
+
+            <div class="flex gap-2">
+              <Button v-if="!showFeedback" :disabled="!canSubmitAnswer" @click="checkAnswer">
+                Submit Answer
+              </Button>
+              <Button v-else @click="handleNextQuestion">
+                {{ isLastQuestion ? 'Complete Session' : 'Next Question' }}
+                <ArrowRight class="h-4 w-4 ml-2" />
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
+
+      <!-- Feedback Dialog -->
+      <QuestionFeedbackDialog
+        v-if="currentQuestion"
+        v-model:open="showFeedbackDialog"
+        :question-id="currentQuestion.id"
+        @feedback-submitted="handleFeedbackSubmitted"
+      />
     </template>
   </div>
 </template>

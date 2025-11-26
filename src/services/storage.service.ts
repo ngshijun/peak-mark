@@ -72,4 +72,76 @@ export const storageService = {
     // Upload new image
     return await this.uploadQuestionImage(file, questionId)
   },
+
+  /**
+   * Upload an avatar image to Supabase Storage
+   * @param file - The image file to upload
+   * @param userId - The ID of the user (used for file naming)
+   * @returns The public URL of the uploaded avatar
+   */
+  async uploadAvatar(file: File, userId: string): Promise<string> {
+    // Generate a unique filename with user folder structure
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${Date.now()}.${fileExt}`
+    const filePath = `${userId}/${fileName}`
+
+    // Upload the file
+    const { data, error } = await supabase.storage.from('avatars').upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: false,
+    })
+
+    if (error) {
+      throw error
+    }
+
+    // Get the public URL
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('avatars').getPublicUrl(data.path)
+
+    return publicUrl
+  },
+
+  /**
+   * Delete an avatar image from Supabase Storage
+   * @param imageUrl - The public URL of the avatar to delete
+   */
+  async deleteAvatar(imageUrl: string): Promise<void> {
+    // Extract the file path from the URL
+    const url = new URL(imageUrl)
+    const pathParts = url.pathname.split('/avatars/')
+    if (pathParts.length < 2 || !pathParts[1]) {
+      throw new Error('Invalid avatar URL')
+    }
+    const filePath: string = pathParts[1]
+
+    const { error } = await supabase.storage.from('avatars').remove([filePath])
+
+    if (error) {
+      throw error
+    }
+  },
+
+  /**
+   * Update an avatar (delete old and upload new)
+   * @param file - The new avatar file
+   * @param userId - The ID of the user
+   * @param oldAvatarUrl - The URL of the old avatar to delete (optional)
+   * @returns The public URL of the new uploaded avatar
+   */
+  async updateAvatar(file: File, userId: string, oldAvatarUrl?: string): Promise<string> {
+    // Delete old avatar if it exists
+    if (oldAvatarUrl) {
+      try {
+        await this.deleteAvatar(oldAvatarUrl)
+      } catch (error) {
+        console.warn('Failed to delete old avatar:', error)
+        // Continue with upload even if deletion fails
+      }
+    }
+
+    // Upload new avatar
+    return await this.uploadAvatar(file, userId)
+  },
 }

@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { ChevronsUpDown, LogOut } from 'lucide-vue-next'
+import { ChevronsUpDown, LogOut, User } from 'lucide-vue-next'
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { useAuthStore } from '@/stores/auth.store'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -27,6 +30,16 @@ const props = defineProps<{
 
 const { isMobile } = useSidebar()
 const { signOut } = useAuth()
+const router = useRouter()
+const authStore = useAuthStore()
+
+const profileRoute = computed(() => {
+  const role = authStore.userRole
+  if (role === 'admin') return '/admin/profile'
+  if (role === 'parent') return '/parent/profile'
+  if (role === 'student') return '/student/profile'
+  return '/student/profile'
+})
 
 function getInitials(name: string): string {
   return (
@@ -41,6 +54,10 @@ function getInitials(name: string): string {
 
 async function handleSignOut() {
   await signOut()
+}
+
+function goToProfile() {
+  router.push(profileRoute.value)
 }
 </script>
 
@@ -87,6 +104,10 @@ async function handleSignOut() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem @click="goToProfile">
+            <User />
+            Profile
+          </DropdownMenuItem>
           <DropdownMenuItem @click="handleSignOut">
             <LogOut />
             Sign out
