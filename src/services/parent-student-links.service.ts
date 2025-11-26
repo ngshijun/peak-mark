@@ -83,7 +83,7 @@ export const parentStudentLinksService = {
     // Fetch parent profile separately
     const { data: parentProfile, error: profileError } = await supabase
       .from('profiles')
-      .select('id, full_name, date_of_birth, grade_level, avatar_url, role, created_at, updated_at')
+      .select('id, email, full_name, date_of_birth, grade_level, avatar_url, role, created_at, updated_at')
       .eq('id', data.parent_id)
       .single()
 

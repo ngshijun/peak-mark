@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import MainLayout from '@/components/layout/MainLayout.vue'
 import DailyStatusDialog from '@/components/student/DailyStatusDialog.vue'
+import UnfinishedSessionsCard from '@/components/student/UnfinishedSessionsCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { supabase } from '@/lib/supabase'
@@ -108,7 +109,7 @@ onMounted(() => {
         <p class="text-gray-500 mt-1">Welcome back! Here's your overview.</p>
       </div>
 
-      <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Daily Status</CardTitle>
@@ -130,16 +131,6 @@ onMounted(() => {
 
         <Card>
           <CardHeader>
-            <CardTitle>Practice Sessions</CardTitle>
-            <CardDescription>Your recent activity</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p class="text-muted-foreground text-center py-4">Coming soon</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
             <CardTitle>Progress</CardTitle>
             <CardDescription>Track your improvement</CardDescription>
           </CardHeader>
@@ -148,6 +139,8 @@ onMounted(() => {
           </CardContent>
         </Card>
       </div>
+
+      <UnfinishedSessionsCard />
     </div>
 
     <DailyStatusDialog

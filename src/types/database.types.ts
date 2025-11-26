@@ -73,19 +73,19 @@ export type Database = {
       }
       grade_levels: {
         Row: {
-          created_at: string | null
+          created_at: string
           display_order: number
           id: string
           name: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           display_order: number
           id?: string
           name: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           display_order?: number
           id?: string
           name?: string
@@ -94,7 +94,7 @@ export type Database = {
       }
       invitations: {
         Row: {
-          created_at: string | null
+          created_at: string
           expires_at: string
           from_user_id: string
           id: string
@@ -104,7 +104,7 @@ export type Database = {
           token: string | null
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           expires_at: string
           from_user_id: string
           id?: string
@@ -114,7 +114,7 @@ export type Database = {
           token?: string | null
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           expires_at?: string
           from_user_id?: string
           id?: string
@@ -135,19 +135,19 @@ export type Database = {
       }
       parent_student_links: {
         Row: {
-          created_at: string | null
+          created_at: string
           id: string
           parent_id: string
           student_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           parent_id: string
           student_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           parent_id?: string
           student_id?: string
@@ -173,7 +173,7 @@ export type Database = {
         Row: {
           completed_at: string | null
           id: string
-          started_at: string | null
+          started_at: string
           status: string
           student_id: string
           topic_id: string
@@ -183,7 +183,7 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           id?: string
-          started_at?: string | null
+          started_at?: string
           status?: string
           student_id: string
           topic_id: string
@@ -193,7 +193,7 @@ export type Database = {
         Update: {
           completed_at?: string | null
           id?: string
-          started_at?: string | null
+          started_at?: string
           status?: string
           student_id?: string
           topic_id?: string
@@ -220,43 +220,43 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          created_at: string | null
+          created_at: string
           date_of_birth: string
           email: string
           full_name: string
           grade_level: number | null
           id: string
           role: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
           avatar_url?: string | null
-          created_at?: string | null
+          created_at?: string
           date_of_birth: string
           email: string
           full_name: string
           grade_level?: number | null
           id: string
           role: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           avatar_url?: string | null
-          created_at?: string | null
+          created_at?: string
           date_of_birth?: string
           email?: string
           full_name?: string
           grade_level?: number | null
           id?: string
           role?: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
       question_feedback: {
         Row: {
           comments: string | null
-          created_at: string | null
+          created_at: string
           created_by: string
           id: string
           issue_answer_options: boolean | null
@@ -266,11 +266,11 @@ export type Database = {
           issue_question_graphic: boolean | null
           issue_question_text: boolean | null
           question_id: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
           comments?: string | null
-          created_at?: string | null
+          created_at?: string
           created_by?: string
           id?: string
           issue_answer_options?: boolean | null
@@ -280,11 +280,11 @@ export type Database = {
           issue_question_graphic?: boolean | null
           issue_question_text?: boolean | null
           question_id: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           comments?: string | null
-          created_at?: string | null
+          created_at?: string
           created_by?: string
           id?: string
           issue_answer_options?: boolean | null
@@ -294,7 +294,7 @@ export type Database = {
           issue_question_graphic?: boolean | null
           issue_question_text?: boolean | null
           question_id?: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -317,7 +317,7 @@ export type Database = {
         Row: {
           accepted_answers: Json | null
           correct_answer: string
-          created_at: string | null
+          created_at: string
           created_by: string
           explanation: string | null
           id: string
@@ -326,12 +326,12 @@ export type Database = {
           question_text: string
           topic_id: string
           type: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
           accepted_answers?: Json | null
           correct_answer: string
-          created_at?: string | null
+          created_at?: string
           created_by: string
           explanation?: string | null
           id?: string
@@ -340,12 +340,12 @@ export type Database = {
           question_text: string
           topic_id: string
           type: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
           accepted_answers?: Json | null
           correct_answer?: string
-          created_at?: string | null
+          created_at?: string
           created_by?: string
           explanation?: string | null
           id?: string
@@ -354,7 +354,7 @@ export type Database = {
           question_text?: string
           topic_id?: string
           type?: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
@@ -375,7 +375,7 @@ export type Database = {
       }
       session_answers: {
         Row: {
-          answered_at: string | null
+          answered_at: string
           id: string
           is_correct: boolean
           question_id: string
@@ -385,7 +385,7 @@ export type Database = {
           time_spent_seconds: number
         }
         Insert: {
-          answered_at?: string | null
+          answered_at?: string
           id?: string
           is_correct: boolean
           question_id: string
@@ -395,7 +395,7 @@ export type Database = {
           time_spent_seconds: number
         }
         Update: {
-          answered_at?: string | null
+          answered_at?: string
           id?: string
           is_correct?: boolean
           question_id?: string
@@ -430,21 +430,21 @@ export type Database = {
       }
       session_questions: {
         Row: {
-          created_at: string | null
+          created_at: string
           id: string
           question_id: string
           question_order: number
           session_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           question_id: string
           question_order: number
           session_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           id?: string
           question_id?: string
           question_order?: number
@@ -469,21 +469,21 @@ export type Database = {
       }
       subjects: {
         Row: {
-          created_at: string | null
+          created_at: string
           grade_level_id: string
           icon: string | null
           id: string
           name: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           grade_level_id: string
           icon?: string | null
           id?: string
           name: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           grade_level_id?: string
           icon?: string | null
           id?: string
@@ -501,21 +501,21 @@ export type Database = {
       }
       topics: {
         Row: {
-          created_at: string | null
+          created_at: string
           description: string | null
           id: string
           name: string
           subject_id: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           description?: string | null
           id?: string
           name: string
           subject_id: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           description?: string | null
           id?: string
           name?: string
