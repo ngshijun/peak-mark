@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_status: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          status_date: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status: string
+          status_date?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          status_date?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_status_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grade_levels: {
         Row: {
           created_at: string | null
