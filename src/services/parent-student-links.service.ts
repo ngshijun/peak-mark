@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database.types'
 
-type ParentStudentLink = Database['public']['Tables']['parent_student_links']['Row']
 type Profile = Database['public']['Tables']['profiles']['Row']
 
 export interface LinkedStudent extends Profile {
@@ -72,16 +71,7 @@ export const parentStudentLinksService = {
         `
         id,
         created_at,
-        parent:parent_id (
-          id,
-          full_name,
-          date_of_birth,
-          grade_level,
-          avatar_url,
-          role,
-          created_at,
-          updated_at
-        )
+        parent_id
       `,
       )
       .eq('student_id', user.id)
@@ -90,9 +80,19 @@ export const parentStudentLinksService = {
     if (error) throw error
     if (!data) return null
 
+    // Fetch parent profile separately
+    const { data: parentProfile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, full_name, date_of_birth, grade_level, avatar_url, role, created_at, updated_at')
+      .eq('id', data.parent_id)
+      .single()
+
+    if (profileError) throw profileError
+    if (!parentProfile) return null
+
     // Transform the data to flatten the structure
     return {
-      ...(data as any).parent,
+      ...parentProfile,
       link_id: data.id,
       linked_at: data.created_at,
     }

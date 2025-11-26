@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed } from 'vue'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/types/domain.types'
 import { authService } from '@/services/auth.service'
