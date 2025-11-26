@@ -15,14 +15,14 @@ const isProduction = import.meta.env.PROD
 
 const config: LoggerConfig = {
   enableConsole: isDevelopment,
-  minLevel: isDevelopment ? 'debug' : 'error'
+  minLevel: isDevelopment ? 'debug' : 'error',
 }
 
 const logLevels: Record<LogLevel, number> = {
   debug: 0,
   info: 1,
   warn: 2,
-  error: 3
+  error: 3,
 }
 
 function shouldLog(level: LogLevel): boolean {
@@ -36,7 +36,7 @@ function sanitizeForProduction(data: unknown): unknown {
   if (data instanceof Error) {
     return {
       name: data.name,
-      message: data.message
+      message: data.message,
       // Omit stack trace in production
     }
   }
@@ -89,5 +89,5 @@ export const logger = {
       // TODO: Send to Sentry or similar service
       // Sentry.captureException(error)
     }
-  }
+  },
 }

@@ -15,7 +15,11 @@ const uploading = ref(false)
 const userInitials = computed(() => {
   if (!authStore.profile?.full_name) return '??'
   const names = authStore.profile.full_name.split(' ')
-  return names.map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+  return names
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
 })
 
 function handleClick() {
@@ -51,7 +55,7 @@ async function handleFileChange(event: Event) {
     const avatarUrl = await storageService.updateAvatar(
       file,
       authStore.user.id,
-      authStore.profile?.avatar_url || undefined
+      authStore.profile?.avatar_url || undefined,
     )
 
     // Update profile with new avatar URL
@@ -87,12 +91,6 @@ async function handleFileChange(event: Event) {
       <Camera v-else class="h-4 w-4" />
     </Button>
 
-    <input
-      ref="fileInput"
-      type="file"
-      accept="image/*"
-      class="hidden"
-      @change="handleFileChange"
-    />
+    <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="handleFileChange" />
   </div>
 </template>

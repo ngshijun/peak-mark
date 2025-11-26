@@ -18,7 +18,7 @@ app.use(router)
 app.config.errorHandler = (err, instance, info) => {
   logger.error('Global error caught:', err)
   toast.error('An unexpected error occurred', {
-    description: 'Please try again or contact support if the problem persists.'
+    description: 'Please try again or contact support if the problem persists.',
   })
 }
 
@@ -26,20 +26,20 @@ app.config.errorHandler = (err, instance, info) => {
 window.addEventListener('unhandledrejection', (event) => {
   logger.error('Unhandled promise rejection:', event.reason)
   toast.error('An unexpected error occurred', {
-    description: 'Please try again or contact support if the problem persists.'
+    description: 'Please try again or contact support if the problem persists.',
   })
 })
 
 // Network error recovery
 window.addEventListener('online', () => {
   toast.success('Connection restored', {
-    description: 'You are back online.'
+    description: 'You are back online.',
   })
 })
 
 window.addEventListener('offline', () => {
   toast.warning('You are offline', {
-    description: 'Some features may not be available.'
+    description: 'Some features may not be available.',
   })
 })
 

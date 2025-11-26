@@ -140,7 +140,10 @@ function handleCancel() {
           />
         </div>
 
-        <div v-if="!hasSelectedCategory()" class="flex items-start space-x-2 text-sm text-amber-600">
+        <div
+          v-if="!hasSelectedCategory()"
+          class="flex items-start space-x-2 text-sm text-amber-600"
+        >
           <AlertCircle class="h-4 w-4 mt-0.5 flex-shrink-0" />
           <span>Please select at least one category before submitting.</span>
         </div>

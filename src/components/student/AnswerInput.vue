@@ -30,10 +30,7 @@ function handleInputSubmit() {
 
 <template>
   <!-- Multiple Choice Options -->
-  <div
-    v-if="question.type === QuestionType.MULTIPLE_CHOICE"
-    class="space-y-2"
-  >
+  <div v-if="question.type === QuestionType.MULTIPLE_CHOICE" class="space-y-2">
     <button
       v-for="(option, index) in question.options"
       :key="index"

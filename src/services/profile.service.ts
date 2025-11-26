@@ -31,27 +31,18 @@ export const profileService = {
     } = await supabase.auth.getUser()
 
     if (userError || !user) {
-      throw new ApiError(
-        userError?.message || 'User not found',
-        'USER_NOT_FOUND'
-      )
+      throw new ApiError(userError?.message || 'User not found', 'USER_NOT_FOUND')
     }
 
     // Validate and extract user metadata
     const fullName = user.user_metadata.full_name
     if (typeof fullName !== 'string' || !fullName.trim()) {
-      throw new ApiError(
-        'Missing or invalid full_name in user metadata',
-        'INVALID_METADATA'
-      )
+      throw new ApiError('Missing or invalid full_name in user metadata', 'INVALID_METADATA')
     }
 
     const dateOfBirth = user.user_metadata.date_of_birth
     if (typeof dateOfBirth !== 'string' || !dateOfBirth) {
-      throw new ApiError(
-        'Missing or invalid date_of_birth in user metadata',
-        'INVALID_METADATA'
-      )
+      throw new ApiError('Missing or invalid date_of_birth in user metadata', 'INVALID_METADATA')
     }
 
     const role = user.user_metadata.role

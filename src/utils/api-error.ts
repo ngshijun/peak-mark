@@ -7,7 +7,7 @@ export class ApiError extends Error {
     message: string,
     public code: string = 'UNKNOWN_ERROR',
     public statusCode?: number,
-    public details?: unknown
+    public details?: unknown,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -26,7 +26,7 @@ export class ApiError extends Error {
       error.message || 'An unknown error occurred',
       error.code || 'SUPABASE_ERROR',
       error.statusCode,
-      error
+      error,
     )
   }
 

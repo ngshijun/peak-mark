@@ -13,7 +13,11 @@ const authStore = useAuthStore()
 const userInitials = computed(() => {
   if (!authStore.profile?.full_name) return '??'
   const names = authStore.profile.full_name.split(' ')
-  return names.map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+  return names
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
 })
 
 const age = computed(() => {

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { ref, onErrorCaptured } from 'vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from '@/components/ui/card'
 import { AlertCircle } from 'lucide-vue-next'
 import { logger } from '@/utils/logger'
 
@@ -17,7 +24,7 @@ onErrorCaptured((err, instance, info) => {
 
   error.value = {
     message: err instanceof Error ? err.message : String(err),
-    stack: err instanceof Error ? err.stack : undefined
+    stack: err instanceof Error ? err.stack : undefined,
   }
 
   // Prevent error from propagating
@@ -50,20 +57,20 @@ function goHome() {
 
       <CardContent v-if="import.meta.env.DEV && error.stack">
         <details class="mt-4">
-          <summary class="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
+          <summary
+            class="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
             Error Details
           </summary>
-          <pre class="mt-2 text-xs bg-muted p-2 rounded overflow-auto max-h-48">{{ error.stack }}</pre>
+          <pre class="mt-2 text-xs bg-muted p-2 rounded overflow-auto max-h-48">{{
+            error.stack
+          }}</pre>
         </details>
       </CardContent>
 
       <CardFooter class="flex gap-2">
-        <Button @click="retry" variant="outline" class="flex-1">
-          Try Again
-        </Button>
-        <Button @click="goHome" class="flex-1">
-          Go Home
-        </Button>
+        <Button @click="retry" variant="outline" class="flex-1"> Try Again </Button>
+        <Button @click="goHome" class="flex-1"> Go Home </Button>
       </CardFooter>
     </Card>
   </div>

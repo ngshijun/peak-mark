@@ -15,7 +15,7 @@ const getStatusEmoji = (status: string) => {
   const emojiMap: Record<string, string> = {
     bad: '😢',
     neutral: '😐',
-    good: '😊'
+    good: '😊',
   }
   return emojiMap[status] || '😐'
 }
@@ -24,7 +24,7 @@ const getStatusLabel = (status: string) => {
   const labelMap: Record<string, string> = {
     bad: 'Bad',
     neutral: 'Neutral',
-    good: 'Good'
+    good: 'Good',
   }
   return labelMap[status] || status
 }
@@ -39,7 +39,9 @@ const checkAndShowDialog = async () => {
   }
 
   // Check if user already recorded status today
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) return
 
   const { data, error } = await supabase
@@ -66,7 +68,9 @@ const checkAndShowDialog = async () => {
 const handleStatusRecorded = async () => {
   // Refresh today's status
   const today = new Date().toISOString().split('T')[0]!
-  const { data: { user } } = await supabase.auth.getUser()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
   if (!user) return
 
   const { data } = await supabase
@@ -98,10 +102,10 @@ onMounted(() => {
 
 <template>
   <MainLayout>
-    <div class="p-6 space-y-6">
+    <div class="space-y-6">
       <div>
-        <h1 class="text-3xl font-bold">Dashboard</h1>
-        <p class="text-muted-foreground">Welcome back! Here's your overview.</p>
+        <h1 class="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <p class="text-gray-500 mt-1">Welcome back! Here's your overview.</p>
       </div>
 
       <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -114,16 +118,12 @@ onMounted(() => {
             <div v-if="todayStatus" class="flex flex-col items-center gap-3">
               <span class="text-6xl">{{ getStatusEmoji(todayStatus) }}</span>
               <p class="text-lg font-medium">{{ getStatusLabel(todayStatus) }}</p>
-              <Button variant="outline" size="sm" @click="openStatusDialog">
-                Update Status
-              </Button>
+              <Button variant="outline" size="sm" @click="openStatusDialog"> Update Status </Button>
             </div>
             <div v-else class="flex flex-col items-center gap-3">
               <span class="text-6xl text-muted-foreground">😊</span>
               <p class="text-muted-foreground">No status recorded today</p>
-              <Button @click="openStatusDialog">
-                Record Status
-              </Button>
+              <Button @click="openStatusDialog"> Record Status </Button>
             </div>
           </CardContent>
         </Card>

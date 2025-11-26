@@ -13,7 +13,7 @@ const DEFAULT_OPTIONS: Required<RetryOptions> = {
   maxRetries: 3,
   baseDelay: 1000, // 1 second
   maxDelay: 30000, // 30 seconds
-  onRetry: () => {}
+  onRetry: () => {},
 }
 
 /**
@@ -21,10 +21,7 @@ const DEFAULT_OPTIONS: Required<RetryOptions> = {
  * @param fn - Function to retry
  * @param options - Retry configuration
  */
-export async function withRetry<T>(
-  fn: () => Promise<T>,
-  options: RetryOptions = {}
-): Promise<T> {
+export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const opts = { ...DEFAULT_OPTIONS, ...options }
   let lastError: unknown
 
@@ -40,10 +37,7 @@ export async function withRetry<T>(
       }
 
       // Calculate delay with exponential backoff
-      const delay = Math.min(
-        opts.baseDelay * Math.pow(2, attempt),
-        opts.maxDelay
-      )
+      const delay = Math.min(opts.baseDelay * Math.pow(2, attempt), opts.maxDelay)
 
       opts.onRetry(attempt + 1, error)
 
@@ -59,5 +53,5 @@ export async function withRetry<T>(
  * Delay execution for a specified time
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }

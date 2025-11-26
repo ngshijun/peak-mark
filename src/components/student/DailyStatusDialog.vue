@@ -40,7 +40,9 @@ const handleSubmit = async () => {
 
   isSubmitting.value = true
   try {
-    const { data: { user } } = await supabase.auth.getUser()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
     if (!user) throw new Error('Not authenticated')
 
     // Check if status exists for today
@@ -63,12 +65,10 @@ const handleSubmit = async () => {
       error = result.error
     } else {
       // Insert new record
-      const result = await supabase
-        .from('daily_status')
-        .insert({
-          student_id: user.id,
-          status: selectedStatus.value,
-        })
+      const result = await supabase.from('daily_status').insert({
+        student_id: user.id,
+        status: selectedStatus.value,
+      })
       error = result.error
     }
 
@@ -127,11 +127,7 @@ const handleSkipToday = () => {
       </div>
 
       <DialogFooter class="flex-col sm:flex-row gap-2">
-        <Button
-          variant="outline"
-          @click="handleSkipToday"
-          class="w-full sm:w-auto"
-        >
+        <Button variant="outline" @click="handleSkipToday" class="w-full sm:w-auto">
           Don't show again today
         </Button>
         <Button
